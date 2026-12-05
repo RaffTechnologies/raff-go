@@ -5367,6 +5367,11 @@ type Database struct {
 	// Name Display name
 	Name *string `json:"name,omitempty"`
 
+	// Plan The plan this database runs on, with its size. It is the database's own plan, also when that plan is no longer offered:
+	// a free database created before the 0.5 vCPU free plan keeps 1 vCPU and 1 GB. Use it, not the plan list, to show a database's size.
+	// Returned by List databases and Get a database; `null` in other answers and when unknown.
+	Plan *DatabaseOwnPlan `json:"plan,omitempty"`
+
 	// PlanID Pricing plan ID (see `GET /api/v1/databases/plans`)
 	PlanID *int `json:"plan_id,omitempty"`
 
@@ -5401,7 +5406,7 @@ type Database struct {
 	//
 	// - Creation: `pending`, then `deploying`, then `running`. A database with public access reports `running` only once its public address accepts connections.
 	// - `warning`: running with a problem (a component down, storage full). When the database stopped answering, `down_since` is set.
-	// - `resizing`: a plan, storage, high availability or replica change is being applied (a short restart, not an outage).
+	// - `resizing`: a plan, storage, high availability or replica change is being applied (a short restart, not an outage), or a planned update to a newer build is running (`status_message` starts with `Updating`; see `GET /api/v1/databases/{database_id}/maintenance`).
 	// - `restoring`: an in-place restore is in progress.
 	// - `upgrading`: being upgraded to a newer major version. `status_message` says the step. The database is offline for part of it.
 	// - `moving`: Raff is moving the database to other hardware for maintenance.
@@ -5443,7 +5448,7 @@ type DatabaseRegion string
 //
 // - Creation: `pending`, then `deploying`, then `running`. A database with public access reports `running` only once its public address accepts connections.
 // - `warning`: running with a problem (a component down, storage full). When the database stopped answering, `down_since` is set.
-// - `resizing`: a plan, storage, high availability or replica change is being applied (a short restart, not an outage).
+// - `resizing`: a plan, storage, high availability or replica change is being applied (a short restart, not an outage), or a planned update to a newer build is running (`status_message` starts with `Updating`; see `GET /api/v1/databases/{database_id}/maintenance`).
 // - `restoring`: an in-place restore is in progress.
 // - `upgrading`: being upgraded to a newer major version. `status_message` says the step. The database is offline for part of it.
 // - `moving`: Raff is moving the database to other hardware for maintenance.
@@ -5643,6 +5648,110 @@ type DatabaseHAPricing struct {
 	PriceMultiplier *float32 `json:"price_multiplier,omitempty"`
 }
 
+// DatabaseMaintenance A database's planned updates to a newer build of its version, its weekly maintenance window, and the updates and upgrades that ran. When a version reaches the end of its support, the planned update moves the database to the next version instead; `moves_to` says so.
+type DatabaseMaintenance struct {
+	// History The most recent updates that ran, `done` or `failed`, newest first.
+	History *[]DatabaseMaintenanceUpdate `json:"history,omitempty"`
+
+	// Upcoming The update that is planned (`scheduled`) or `running`, or null when none is planned.
+	Upcoming *DatabaseMaintenanceUpdate `json:"upcoming,omitempty"`
+
+	// UpcomingNote What the planned update brings, in plain words. Empty when none is planned.
+	UpcomingNote *string `json:"upcoming_note,omitempty"`
+
+	// Upgrades Upgrades to a newer major version that ended, newest first (PostgreSQL). Empty for other engines.
+	Upgrades *[]DatabaseVersionUpgrade `json:"upgrades,omitempty"`
+
+	// WindowAuto Raff picks the window from the database's traffic. `false` when you set it.
+	WindowAuto *bool `json:"window_auto,omitempty"`
+
+	// WindowDay Day of the weekly window, UTC. 0 = Sunday, 6 = Saturday.
+	WindowDay *int `json:"window_day,omitempty"`
+
+	// WindowHour Start hour of the window, UTC. The window is one hour.
+	WindowHour *int `json:"window_hour,omitempty"`
+
+	// WindowRaffOnly Free plan. Raff picks the window and it cannot be changed.
+	WindowRaffOnly *bool `json:"window_raff_only,omitempty"`
+}
+
+// DatabaseMaintenanceResponse defines model for DatabaseMaintenanceResponse.
+type DatabaseMaintenanceResponse struct {
+	// Maintenance A database's planned updates to a newer build of its version, its weekly maintenance window, and the updates and upgrades that ran. When a version reaches the end of its support, the planned update moves the database to the next version instead; `moves_to` says so.
+	Maintenance *DatabaseMaintenance `json:"maintenance,omitempty"`
+	Success     *bool                `json:"success,omitempty"`
+}
+
+// DatabaseMaintenanceUpdate One update of a database to a newer build of its version.
+type DatabaseMaintenanceUpdate struct {
+	// ExpectedSeconds How long the database is expected to refuse connections during the update, in seconds. 0 = no interruption expected.
+	ExpectedSeconds *int `json:"expected_seconds,omitempty"`
+
+	// FinishedAt When the update ended, RFC 3339. Empty until it ends.
+	FinishedAt *string `json:"finished_at,omitempty"`
+
+	// FirstDate The date first announced, RFC 3339
+	FirstDate *time.Time `json:"first_date,omitempty"`
+
+	// FromVersion Version the database runs before the update
+	FromVersion *string `json:"from_version,omitempty"`
+
+	// ID The update's ID
+	ID *int64 `json:"id,omitempty"`
+
+	// LastDate The latest time the update can be postponed to, RFC 3339
+	LastDate *time.Time `json:"last_date,omitempty"`
+
+	// MeasuredMs How long the database refused connections during the update, in milliseconds. Null until measured.
+	MeasuredMs *int64 `json:"measured_ms,omitempty"`
+
+	// Message What happened, in plain words, when the update did not go through. Can also describe an update that changed nothing the database runs. Often empty.
+	Message *string `json:"message,omitempty"`
+
+	// MovesTo The version the update moves the database to, such as `8.4`, when the database's version has reached the end of its support (MySQL 8.0 to 8.4). Empty for an update inside the version, which is every other update.
+	MovesTo *string `json:"moves_to,omitempty"`
+
+	// PostponedCount How many times it was postponed
+	PostponedCount *int `json:"postponed_count,omitempty"`
+
+	// PostponesLeft How many more times it can be postponed (3 in all). 0 once it runs.
+	PostponesLeft *int `json:"postpones_left,omitempty"`
+
+	// ScheduledFor When the update starts, RFC 3339. It starts within the hour that begins then.
+	ScheduledFor *time.Time `json:"scheduled_for,omitempty"`
+
+	// Security A critical security fix. It is announced 24 hours ahead, runs at the window's hour on any day, and each postpone moves it a day.
+	Security *bool `json:"security,omitempty"`
+
+	// StartedAt When the update started, RFC 3339. Empty until it starts.
+	StartedAt *string `json:"started_at,omitempty"`
+
+	// StartedBy Who started the update. One of `window`, `customer`, `resume`, `support`.
+	//
+	// - `window`: Raff, in the maintenance window.
+	// - `customer`: you, with [Run the planned update now](/api-reference/databases/update-database-maintenance-now).
+	// - `resume`: taken when you resumed a paused database.
+	// - `support`: Raff support.
+	StartedBy *string `json:"started_by,omitempty"`
+
+	// State One of `scheduled`, `running`, `done`, `failed`.
+	//
+	// - `scheduled`: planned for `scheduled_for`.
+	// - `running`: being applied. `step_note` says the step.
+	// - `done`: the database runs the new build.
+	// - `failed`: the update did not complete and the database went back to the build it ran before. `message` says what happened. After a failed move to another version (`moves_to`), the database can be back as it was when the move started; `message` then says the time.
+	State *string `json:"state,omitempty"`
+
+	// StepNote While `running`, the step in plain words, such as `Taking a backup first. Nothing has changed yet.` Empty otherwise.
+	StepNote *string `json:"step_note,omitempty"`
+
+	// ToVersion Version after the update. The same as `from_version` when the update brings a newer build of the same version.
+	ToVersion *string `json:"to_version,omitempty"`
+
+	// What What the update brings, in plain words, such as `PostgreSQL 18.8` or `A newer build of PostgreSQL 18.7 (security and operating-system fixes)`.
+	What *string `json:"what,omitempty"`
+}
+
 // DatabaseMetrics Latest usage snapshot, refreshed about every 60 seconds. Zero values mean not measured yet.
 type DatabaseMetrics struct {
 	// ArchiveLagBytes WAL archiving lag in bytes (PostgreSQL)
@@ -5745,6 +5854,35 @@ type DatabaseMetricsPoint struct {
 	StorageUsedBytes      *int       `json:"storage_used_bytes,omitempty"`
 }
 
+// DatabaseOwnPlan A database's own plan and its size. `cpu_milli` and `memory_mib` give the exact CPU and memory of a plan under one vCPU or 1 GiB.
+type DatabaseOwnPlan struct {
+	// CPUMilli Exact CPU in millicores for a plan with less than one vCPU (free plan = 500). 0 means `vcpu` applies.
+	CPUMilli *int `json:"cpu_milli,omitempty"`
+
+	// ID Plan ID
+	ID         *int  `json:"id,omitempty"`
+	IsFreeTier *bool `json:"is_free_tier,omitempty"`
+
+	// MaxConnections Client connection limit
+	MaxConnections *int `json:"max_connections,omitempty"`
+
+	// MaxPooledConnections PostgreSQL only. Clients the pooler accepts. 0 for other engines.
+	MaxPooledConnections *int `json:"max_pooled_connections,omitempty"`
+
+	// MemoryGib RAM in GiB
+	MemoryGib *int `json:"memory_gib,omitempty"`
+
+	// MemoryMib RAM in MiB for plans under 1 GiB (free plans = 512). 0 means `memory_gib` applies.
+	MemoryMib *int    `json:"memory_mib,omitempty"`
+	Name      *string `json:"name,omitempty"`
+
+	// StorageGib Included storage in GiB
+	StorageGib *int `json:"storage_gib,omitempty"`
+
+	// Vcpu Number of vCPU cores, rounded up to a whole number
+	Vcpu *int `json:"vcpu,omitempty"`
+}
+
 // DatabaseParameter defines model for DatabaseParameter.
 type DatabaseParameter struct {
 	DefaultValue *string                  `json:"default_value,omitempty"`
@@ -5759,6 +5897,9 @@ type DatabaseParameterSource string
 
 // DatabasePricingPlan defines model for DatabasePricingPlan.
 type DatabasePricingPlan struct {
+	// CPUMilli Exact CPU in millicores for a plan with less than one vCPU (free plan = 500, half a vCPU). 0 means `vcpu` applies.
+	CPUMilli *int `json:"cpu_milli,omitempty"`
+
 	// Engine Database engine identifier. Defaults to `postgres` on create; the live catalog (including availability and versions) is `GET /api/v1/databases/engines`.
 	Engine DatabaseEngine `json:"engine"`
 
@@ -5783,7 +5924,7 @@ type DatabasePricingPlan struct {
 	// MemoryGib RAM in GiB
 	MemoryGib int `json:"memory_gib"`
 
-	// MemoryMib RAM override in MiB for sub-GiB plans (free Valkey = 512). 0 means `memory_gib` applies.
+	// MemoryMib RAM in MiB for plans under 1 GiB (free plans = 512). 0 means `memory_gib` applies.
 	MemoryMib *int `json:"memory_mib,omitempty"`
 
 	// Name Plan name
@@ -5801,7 +5942,7 @@ type DatabasePricingPlan struct {
 	// StorageGib Included SSD storage in GiB
 	StorageGib int `json:"storage_gib"`
 
-	// Vcpu Number of vCPU cores
+	// Vcpu Number of vCPU cores, rounded up to a whole number. A plan with less than one vCPU (the free plan) gives its exact CPU in `cpu_milli`.
 	Vcpu int `json:"vcpu"`
 }
 
@@ -6843,6 +6984,12 @@ type Permission struct {
 // PermissionScope defines model for Permission.Scope.
 type PermissionScope string
 
+// PostponeDatabaseMaintenanceRequest defines model for PostponeDatabaseMaintenanceRequest.
+type PostponeDatabaseMaintenanceRequest struct {
+	// To The new start, RFC 3339. Omit (or send no body) for the next window after the planned time.
+	To *time.Time `json:"to,omitempty"`
+}
+
 // Project defines model for Project.
 type Project struct {
 	// AccountID Account this project belongs to
@@ -7316,6 +7463,18 @@ type SetDatabaseExtensionRequest struct {
 
 	// Name Extension name as listed by `GET /api/v1/databases/{database_id}/extensions`
 	Name string `json:"name"`
+}
+
+// SetDatabaseMaintenanceWindowRequest defines model for SetDatabaseMaintenanceWindowRequest.
+type SetDatabaseMaintenanceWindowRequest struct {
+	// Auto Set to `true` to let Raff pick the window. `day` and `hour` are then ignored.
+	Auto *bool `json:"auto,omitempty"`
+
+	// Day Day of the window, UTC. 0 = Sunday, 6 = Saturday. Required unless `auto` is `true`.
+	Day *int `json:"day,omitempty"`
+
+	// Hour Start hour of the window, UTC. Required unless `auto` is `true`.
+	Hour *int `json:"hour,omitempty"`
 }
 
 // SetFirewallTagsRequest defines model for SetFirewallTagsRequest.
@@ -9425,6 +9584,12 @@ type RunDatabaseQueryJSONRequestBody = RunDatabaseQueryRequest
 // SetDatabaseExtensionJSONRequestBody defines body for SetDatabaseExtension for application/json ContentType.
 type SetDatabaseExtensionJSONRequestBody = SetDatabaseExtensionRequest
 
+// PostponeDatabaseMaintenanceJSONRequestBody defines body for PostponeDatabaseMaintenance for application/json ContentType.
+type PostponeDatabaseMaintenanceJSONRequestBody = PostponeDatabaseMaintenanceRequest
+
+// SetDatabaseMaintenanceWindowJSONRequestBody defines body for SetDatabaseMaintenanceWindow for application/json ContentType.
+type SetDatabaseMaintenanceWindowJSONRequestBody = SetDatabaseMaintenanceWindowRequest
+
 // SetDatabasePublicAccessJSONRequestBody defines body for SetDatabasePublicAccess for application/json ContentType.
 type SetDatabasePublicAccessJSONRequestBody = DatabasePublicAccessRequest
 
@@ -9975,6 +10140,22 @@ type ClientInterface interface {
 
 	// GetDatabaseLogs request
 	GetDatabaseLogs(ctx context.Context, databaseID DatabaseIDPath, params *GetDatabaseLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetDatabaseMaintenance request
+	GetDatabaseMaintenance(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostponeDatabaseMaintenanceWithBody request with any body
+	PostponeDatabaseMaintenanceWithBody(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PostponeDatabaseMaintenance(ctx context.Context, databaseID DatabaseIDPath, body PostponeDatabaseMaintenanceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateDatabaseMaintenanceNow request
+	UpdateDatabaseMaintenanceNow(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetDatabaseMaintenanceWindowWithBody request with any body
+	SetDatabaseMaintenanceWindowWithBody(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SetDatabaseMaintenanceWindow(ctx context.Context, databaseID DatabaseIDPath, body SetDatabaseMaintenanceWindowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetDatabaseMetrics request
 	GetDatabaseMetrics(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -11869,6 +12050,78 @@ func (c *Client) SetDatabaseExtension(ctx context.Context, databaseID DatabaseID
 
 func (c *Client) GetDatabaseLogs(ctx context.Context, databaseID DatabaseIDPath, params *GetDatabaseLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetDatabaseLogsRequest(c.Server, databaseID, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetDatabaseMaintenance(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDatabaseMaintenanceRequest(c.Server, databaseID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostponeDatabaseMaintenanceWithBody(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostponeDatabaseMaintenanceRequestWithBody(c.Server, databaseID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostponeDatabaseMaintenance(ctx context.Context, databaseID DatabaseIDPath, body PostponeDatabaseMaintenanceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostponeDatabaseMaintenanceRequest(c.Server, databaseID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateDatabaseMaintenanceNow(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateDatabaseMaintenanceNowRequest(c.Server, databaseID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetDatabaseMaintenanceWindowWithBody(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetDatabaseMaintenanceWindowRequestWithBody(c.Server, databaseID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetDatabaseMaintenanceWindow(ctx context.Context, databaseID DatabaseIDPath, body SetDatabaseMaintenanceWindowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetDatabaseMaintenanceWindowRequest(c.Server, databaseID, body)
 	if err != nil {
 		return nil, err
 	}
@@ -18560,6 +18813,168 @@ func NewGetDatabaseLogsRequest(server string, databaseID DatabaseIDPath, params 
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewGetDatabaseMaintenanceRequest generates requests for GetDatabaseMaintenance
+func NewGetDatabaseMaintenanceRequest(server string, databaseID DatabaseIDPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "database_id", databaseID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/databases/%s/maintenance", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPostponeDatabaseMaintenanceRequest calls the generic PostponeDatabaseMaintenance builder with application/json body
+func NewPostponeDatabaseMaintenanceRequest(server string, databaseID DatabaseIDPath, body PostponeDatabaseMaintenanceJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostponeDatabaseMaintenanceRequestWithBody(server, databaseID, "application/json", bodyReader)
+}
+
+// NewPostponeDatabaseMaintenanceRequestWithBody generates requests for PostponeDatabaseMaintenance with any type of body
+func NewPostponeDatabaseMaintenanceRequestWithBody(server string, databaseID DatabaseIDPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "database_id", databaseID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/databases/%s/maintenance/postpone", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUpdateDatabaseMaintenanceNowRequest generates requests for UpdateDatabaseMaintenanceNow
+func NewUpdateDatabaseMaintenanceNowRequest(server string, databaseID DatabaseIDPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "database_id", databaseID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/databases/%s/maintenance/update-now", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetDatabaseMaintenanceWindowRequest calls the generic SetDatabaseMaintenanceWindow builder with application/json body
+func NewSetDatabaseMaintenanceWindowRequest(server string, databaseID DatabaseIDPath, body SetDatabaseMaintenanceWindowJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetDatabaseMaintenanceWindowRequestWithBody(server, databaseID, "application/json", bodyReader)
+}
+
+// NewSetDatabaseMaintenanceWindowRequestWithBody generates requests for SetDatabaseMaintenanceWindow with any type of body
+func NewSetDatabaseMaintenanceWindowRequestWithBody(server string, databaseID DatabaseIDPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "database_id", databaseID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/databases/%s/maintenance/window", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -28780,6 +29195,22 @@ type ClientWithResponsesInterface interface {
 	// GetDatabaseLogsWithResponse request
 	GetDatabaseLogsWithResponse(ctx context.Context, databaseID DatabaseIDPath, params *GetDatabaseLogsParams, reqEditors ...RequestEditorFn) (*GetDatabaseLogsResponse, error)
 
+	// GetDatabaseMaintenanceWithResponse request
+	GetDatabaseMaintenanceWithResponse(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*GetDatabaseMaintenanceResponse, error)
+
+	// PostponeDatabaseMaintenanceWithBodyWithResponse request with any body
+	PostponeDatabaseMaintenanceWithBodyWithResponse(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostponeDatabaseMaintenanceResponse, error)
+
+	PostponeDatabaseMaintenanceWithResponse(ctx context.Context, databaseID DatabaseIDPath, body PostponeDatabaseMaintenanceJSONRequestBody, reqEditors ...RequestEditorFn) (*PostponeDatabaseMaintenanceResponse, error)
+
+	// UpdateDatabaseMaintenanceNowWithResponse request
+	UpdateDatabaseMaintenanceNowWithResponse(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*UpdateDatabaseMaintenanceNowResponse, error)
+
+	// SetDatabaseMaintenanceWindowWithBodyWithResponse request with any body
+	SetDatabaseMaintenanceWindowWithBodyWithResponse(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetDatabaseMaintenanceWindowResponse, error)
+
+	SetDatabaseMaintenanceWindowWithResponse(ctx context.Context, databaseID DatabaseIDPath, body SetDatabaseMaintenanceWindowJSONRequestBody, reqEditors ...RequestEditorFn) (*SetDatabaseMaintenanceWindowResponse, error)
+
 	// GetDatabaseMetricsWithResponse request
 	GetDatabaseMetricsWithResponse(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*GetDatabaseMetricsResponse, error)
 
@@ -31671,6 +32102,106 @@ func (r GetDatabaseLogsResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetDatabaseLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetDatabaseMaintenanceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *DatabaseMaintenanceResponse
+	JSON401      *Unauthorized
+	JSON404      *NotFound
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDatabaseMaintenanceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDatabaseMaintenanceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PostponeDatabaseMaintenanceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *DatabaseMaintenanceResponse
+	JSON400      *BadRequest
+	JSON401      *Unauthorized
+	JSON404      *NotFound
+	JSON412      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r PostponeDatabaseMaintenanceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostponeDatabaseMaintenanceResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UpdateDatabaseMaintenanceNowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *DatabaseMaintenanceResponse
+	JSON401      *Unauthorized
+	JSON404      *NotFound
+	JSON412      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateDatabaseMaintenanceNowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateDatabaseMaintenanceNowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SetDatabaseMaintenanceWindowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *DatabaseMaintenanceResponse
+	JSON400      *BadRequest
+	JSON401      *Unauthorized
+	JSON404      *NotFound
+}
+
+// Status returns HTTPResponse.Status
+func (r SetDatabaseMaintenanceWindowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetDatabaseMaintenanceWindowResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -38036,6 +38567,58 @@ func (c *ClientWithResponses) GetDatabaseLogsWithResponse(ctx context.Context, d
 	return ParseGetDatabaseLogsResponse(rsp)
 }
 
+// GetDatabaseMaintenanceWithResponse request returning *GetDatabaseMaintenanceResponse
+func (c *ClientWithResponses) GetDatabaseMaintenanceWithResponse(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*GetDatabaseMaintenanceResponse, error) {
+	rsp, err := c.GetDatabaseMaintenance(ctx, databaseID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDatabaseMaintenanceResponse(rsp)
+}
+
+// PostponeDatabaseMaintenanceWithBodyWithResponse request with arbitrary body returning *PostponeDatabaseMaintenanceResponse
+func (c *ClientWithResponses) PostponeDatabaseMaintenanceWithBodyWithResponse(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostponeDatabaseMaintenanceResponse, error) {
+	rsp, err := c.PostponeDatabaseMaintenanceWithBody(ctx, databaseID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostponeDatabaseMaintenanceResponse(rsp)
+}
+
+func (c *ClientWithResponses) PostponeDatabaseMaintenanceWithResponse(ctx context.Context, databaseID DatabaseIDPath, body PostponeDatabaseMaintenanceJSONRequestBody, reqEditors ...RequestEditorFn) (*PostponeDatabaseMaintenanceResponse, error) {
+	rsp, err := c.PostponeDatabaseMaintenance(ctx, databaseID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostponeDatabaseMaintenanceResponse(rsp)
+}
+
+// UpdateDatabaseMaintenanceNowWithResponse request returning *UpdateDatabaseMaintenanceNowResponse
+func (c *ClientWithResponses) UpdateDatabaseMaintenanceNowWithResponse(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*UpdateDatabaseMaintenanceNowResponse, error) {
+	rsp, err := c.UpdateDatabaseMaintenanceNow(ctx, databaseID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateDatabaseMaintenanceNowResponse(rsp)
+}
+
+// SetDatabaseMaintenanceWindowWithBodyWithResponse request with arbitrary body returning *SetDatabaseMaintenanceWindowResponse
+func (c *ClientWithResponses) SetDatabaseMaintenanceWindowWithBodyWithResponse(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetDatabaseMaintenanceWindowResponse, error) {
+	rsp, err := c.SetDatabaseMaintenanceWindowWithBody(ctx, databaseID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetDatabaseMaintenanceWindowResponse(rsp)
+}
+
+func (c *ClientWithResponses) SetDatabaseMaintenanceWindowWithResponse(ctx context.Context, databaseID DatabaseIDPath, body SetDatabaseMaintenanceWindowJSONRequestBody, reqEditors ...RequestEditorFn) (*SetDatabaseMaintenanceWindowResponse, error) {
+	rsp, err := c.SetDatabaseMaintenanceWindow(ctx, databaseID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetDatabaseMaintenanceWindowResponse(rsp)
+}
+
 // GetDatabaseMetricsWithResponse request returning *GetDatabaseMetricsResponse
 func (c *ClientWithResponses) GetDatabaseMetricsWithResponse(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*GetDatabaseMetricsResponse, error) {
 	rsp, err := c.GetDatabaseMetrics(ctx, databaseID, reqEditors...)
@@ -43751,6 +44334,194 @@ func ParseGetDatabaseLogsResponse(rsp *http.Response) (*GetDatabaseLogsResponse,
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetDatabaseMaintenanceResponse parses an HTTP response from a GetDatabaseMaintenanceWithResponse call
+func ParseGetDatabaseMaintenanceResponse(rsp *http.Response) (*GetDatabaseMaintenanceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDatabaseMaintenanceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DatabaseMaintenanceResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostponeDatabaseMaintenanceResponse parses an HTTP response from a PostponeDatabaseMaintenanceWithResponse call
+func ParsePostponeDatabaseMaintenanceResponse(rsp *http.Response) (*PostponeDatabaseMaintenanceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostponeDatabaseMaintenanceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DatabaseMaintenanceResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateDatabaseMaintenanceNowResponse parses an HTTP response from a UpdateDatabaseMaintenanceNowWithResponse call
+func ParseUpdateDatabaseMaintenanceNowResponse(rsp *http.Response) (*UpdateDatabaseMaintenanceNowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateDatabaseMaintenanceNowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DatabaseMaintenanceResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetDatabaseMaintenanceWindowResponse parses an HTTP response from a SetDatabaseMaintenanceWindowWithResponse call
+func ParseSetDatabaseMaintenanceWindowResponse(rsp *http.Response) (*SetDatabaseMaintenanceWindowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetDatabaseMaintenanceWindowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DatabaseMaintenanceResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest Unauthorized

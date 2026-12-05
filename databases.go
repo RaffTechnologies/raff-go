@@ -40,6 +40,19 @@ type DatabaseEngineInfo = spec.DatabaseEngineInfo
 // DatabasePricingPlan is a database plan with its price and size.
 type DatabasePricingPlan = spec.DatabasePricingPlan
 
+// DatabaseOwnPlan is a database's own plan and size (Database.Plan), also
+// when that plan is no longer offered.
+type DatabaseOwnPlan = spec.DatabaseOwnPlan
+
+// PlanVCPUs is a plan's vCPUs as people read them: cpuMilli/1000 for a plan
+// with less than one vCPU (the free plan: 0.5), else vcpu.
+func PlanVCPUs(vcpu int, cpuMilli *int) float64 {
+	if cpuMilli != nil && *cpuMilli > 0 {
+		return float64(*cpuMilli) / 1000
+	}
+	return float64(vcpu)
+}
+
 // DatabaseListOptions are the parameters for listing databases.
 type DatabaseListOptions = spec.ListDatabasesParams
 
@@ -70,6 +83,32 @@ const (
 	DatabaseUpgradeReverting = spec.DatabaseVersionUpgradeStateReverting
 	DatabaseUpgradeFailed    = spec.DatabaseVersionUpgradeStateFailed
 	DatabaseUpgradeUndone    = spec.DatabaseVersionUpgradeStateUndone
+)
+
+// DatabaseMaintenance is a database's planned updates to a newer build of its
+// version: the weekly maintenance window (UTC), the planned or running update
+// (Upcoming, nil when none), the updates that ran and the ended upgrades to a
+// newer major version.
+type DatabaseMaintenance = spec.DatabaseMaintenance
+
+// DatabaseMaintenanceUpdate is one update of a database to a newer build of
+// its version.
+type DatabaseMaintenanceUpdate = spec.DatabaseMaintenanceUpdate
+
+// Update states (DatabaseMaintenanceUpdate.State).
+const (
+	DatabaseUpdateScheduled = "scheduled"
+	DatabaseUpdateRunning   = "running"
+	DatabaseUpdateDone      = "done"
+	DatabaseUpdateFailed    = "failed"
+)
+
+// Who started an update (DatabaseMaintenanceUpdate.StartedBy).
+const (
+	DatabaseUpdateByWindow   = "window"
+	DatabaseUpdateByCustomer = "customer"
+	DatabaseUpdateByResume   = "resume"
+	DatabaseUpdateBySupport  = "support"
 )
 
 // RestoreDatabaseRequest is the request body for a restore.
@@ -196,6 +235,22 @@ type DatabaseService interface {
 	// status upgrading; follow it with WaitForUpgrade.
 	Upgrade(ctx context.Context, databaseID, version string) (*Database, *Response, error)
 
+	// Maintenance returns the database's planned updates: its weekly window,
+	// the planned or running update and the updates that ran.
+	Maintenance(ctx context.Context, databaseID string) (*DatabaseMaintenance, *Response, error)
+	// SetMaintenanceWindow sets the weekly one-hour window in UTC: day 0
+	// (Sunday) to 6, hour 0 to 23. With day and hour both nil, Raff picks the
+	// window again. A planned update moves to the new window, never earlier.
+	// Free databases are refused: Raff picks their window.
+	SetMaintenanceWindow(ctx context.Context, databaseID string, day, hour *int) (*DatabaseMaintenance, *Response, error)
+	// PostponeUpdate moves the planned update to the next window (to nil) or
+	// to the time asked for. An update can be postponed 3 times and never
+	// past its LastDate.
+	PostponeUpdate(ctx context.Context, databaseID string, to *time.Time) (*DatabaseMaintenance, *Response, error)
+	// UpdateNow starts the planned update within a minute; follow it with
+	// WaitForUpdate.
+	UpdateNow(ctx context.Context, databaseID string) (*DatabaseMaintenance, *Response, error)
+
 	// Connection returns the connection details; reveal includes the password.
 	Connection(ctx context.Context, databaseID string, reveal bool) (*DatabaseConnection, *Response, error)
 	RotateCredentials(ctx context.Context, databaseID string) (*Response, error)
@@ -247,6 +302,13 @@ type DatabaseService interface {
 	// it returns an error; for a failed upgrade that is an *UpgradeError
 	// carrying the API's own message.
 	WaitForUpgrade(ctx context.Context, databaseID, version string) (*Database, error)
+	// WaitForUpdate polls the database's planned updates until the update
+	// updateID has ended, or ctx is done. Poll interval is 2 seconds. It
+	// returns the update once it is done. When the update failed (the database
+	// is back on the build it ran before) it returns an *UpdateError carrying
+	// the API's own message; when the update is no longer planned or the
+	// database is gone, an error.
+	WaitForUpdate(ctx context.Context, databaseID string, updateID int64) (*DatabaseMaintenanceUpdate, error)
 	// WaitForDeleted polls until Get returns 404 or ctx is done.
 	WaitForDeleted(ctx context.Context, databaseID string) error
 }
@@ -430,6 +492,52 @@ func (s *DatabaseServiceOp) Upgrade(ctx context.Context, databaseID, version str
 		d = resp.JSON200.Database
 	}
 	return databaseResult(d, resp.StatusCode(), responseFrom(resp.HTTPResponse, 0), resp.Body)
+}
+
+// maintenanceResult returns the view of a {success, maintenance} response, or
+// the API error when the body has none.
+func maintenanceResult(r *spec.DatabaseMaintenanceResponse, status int, httpResp *Response, body []byte) (*DatabaseMaintenance, *Response, error) {
+	if r == nil || r.Maintenance == nil {
+		return nil, httpResp, errorFromResponse(status, body)
+	}
+	return r.Maintenance, httpResp, nil
+}
+
+func (s *DatabaseServiceOp) Maintenance(ctx context.Context, databaseID string) (*DatabaseMaintenance, *Response, error) {
+	resp, err := s.client.spec.GetDatabaseMaintenanceWithResponse(ctx, databaseID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return maintenanceResult(resp.JSON200, resp.StatusCode(), responseFrom(resp.HTTPResponse, 0), resp.Body)
+}
+
+func (s *DatabaseServiceOp) SetMaintenanceWindow(ctx context.Context, databaseID string, day, hour *int) (*DatabaseMaintenance, *Response, error) {
+	body := spec.SetDatabaseMaintenanceWindowJSONRequestBody{Day: day, Hour: hour}
+	if day == nil && hour == nil {
+		auto := true
+		body.Auto = &auto
+	}
+	resp, err := s.client.spec.SetDatabaseMaintenanceWindowWithResponse(ctx, databaseID, body)
+	if err != nil {
+		return nil, nil, err
+	}
+	return maintenanceResult(resp.JSON200, resp.StatusCode(), responseFrom(resp.HTTPResponse, 0), resp.Body)
+}
+
+func (s *DatabaseServiceOp) PostponeUpdate(ctx context.Context, databaseID string, to *time.Time) (*DatabaseMaintenance, *Response, error) {
+	resp, err := s.client.spec.PostponeDatabaseMaintenanceWithResponse(ctx, databaseID, spec.PostponeDatabaseMaintenanceJSONRequestBody{To: to})
+	if err != nil {
+		return nil, nil, err
+	}
+	return maintenanceResult(resp.JSON200, resp.StatusCode(), responseFrom(resp.HTTPResponse, 0), resp.Body)
+}
+
+func (s *DatabaseServiceOp) UpdateNow(ctx context.Context, databaseID string) (*DatabaseMaintenance, *Response, error) {
+	resp, err := s.client.spec.UpdateDatabaseMaintenanceNowWithResponse(ctx, databaseID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return maintenanceResult(resp.JSON200, resp.StatusCode(), responseFrom(resp.HTTPResponse, 0), resp.Body)
 }
 
 func (s *DatabaseServiceOp) Connection(ctx context.Context, databaseID string, reveal bool) (*DatabaseConnection, *Response, error) {
@@ -830,6 +938,56 @@ func (s *DatabaseServiceOp) WaitForUpgrade(ctx context.Context, databaseID, vers
 		case <-t.C:
 		}
 	}
+}
+
+// UpdateError is returned by WaitForUpdate when a planned update did not
+// complete. The database is back on the build it ran before, unchanged.
+// Message is the API's own sentence, fit to show as is.
+type UpdateError struct {
+	DatabaseID string
+	UpdateID   int64
+	Message    string
+}
+
+func (e *UpdateError) Error() string {
+	return fmt.Sprintf("update %d of database %s did not complete: %s", e.UpdateID, e.DatabaseID, e.Message)
+}
+
+func (s *DatabaseServiceOp) WaitForUpdate(ctx context.Context, databaseID string, updateID int64) (*DatabaseMaintenanceUpdate, error) {
+	t := time.NewTicker(databaseWaitPollInterval)
+	defer t.Stop()
+	for {
+		m, resp, err := s.Maintenance(ctx, databaseID)
+		if err != nil && resp != nil && resp.StatusCode == 404 {
+			return nil, fmt.Errorf("database %s was not found while waiting for update %d: %w", databaseID, updateID, err)
+		}
+		if err == nil {
+			if u := findUpdate(m.History, updateID); u != nil {
+				if StringValue(u.State) == DatabaseUpdateDone {
+					return u, nil
+				}
+				return u, &UpdateError{DatabaseID: databaseID, UpdateID: updateID, Message: StringValue(u.Message)}
+			}
+			if m.Upcoming == nil || m.Upcoming.ID == nil || *m.Upcoming.ID != updateID {
+				return nil, fmt.Errorf("update %d of database %s is no longer planned", updateID, databaseID)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-t.C:
+		}
+	}
+}
+
+// findUpdate is the update with id in list, nil when it is not there.
+func findUpdate(list *[]DatabaseMaintenanceUpdate, id int64) *DatabaseMaintenanceUpdate {
+	for _, u := range deref(list) {
+		if u.ID != nil && *u.ID == id {
+			return &u
+		}
+	}
+	return nil
 }
 
 func (s *DatabaseServiceOp) WaitForDeleted(ctx context.Context, databaseID string) error {

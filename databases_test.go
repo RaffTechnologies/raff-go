@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -221,5 +222,212 @@ func TestDatabaseWaitForStatusWaitsThroughUpgrading(t *testing.T) {
 	defer cancel()
 	if _, err := client.Databases.WaitForStatus(ctx, upgradeDBID, DatabaseStatusRunning); err != nil || *polls != 2 {
 		t.Fatalf("wait: %v after %d polls", err, *polls)
+	}
+}
+
+// The free plan reads 0.5 vCPU (cpu_milli 500); every other plan its vcpu.
+func TestPlanVCPUs(t *testing.T) {
+	half := 500
+	zero := 0
+	for _, c := range []struct {
+		vcpu  int
+		milli *int
+		want  float64
+	}{{1, &half, 0.5}, {2, nil, 2}, {1, &zero, 1}} {
+		if got := PlanVCPUs(c.vcpu, c.milli); got != c.want {
+			t.Errorf("PlanVCPUs(%d, %v) = %v, want %v", c.vcpu, c.milli, got, c.want)
+		}
+	}
+}
+
+// maintenanceUpdate is an update body in the shape the API answers with.
+func maintenanceUpdate(id int, state, message string) string {
+	return `{"id":` + strconv.Itoa(id) + `,"from_version":"18.7","to_version":"18.8","what":"PostgreSQL 18.8","state":"` + state +
+		`","step_note":"","scheduled_for":"2026-12-13T07:00:00Z","first_date":"2026-12-13T07:00:00Z","last_date":"2026-12-27T07:00:00Z",` +
+		`"postponed_count":0,"postpones_left":3,"security":false,"expected_seconds":30,"measured_ms":null,"message":"` + message +
+		`","started_by":"window","started_at":"","finished_at":""}`
+}
+
+// maintenanceView is a {success, maintenance} body.
+func maintenanceView(upcoming string, history ...string) string {
+	return `{"success":true,"maintenance":{"window_day":2,"window_hour":3,"window_auto":false,"window_raff_only":false,` +
+		`"upcoming":` + upcoming + `,"upcoming_note":"The latest fixes for PostgreSQL 18.","history":[` + strings.Join(history, ",") + `],"upgrades":[]}}`
+}
+
+// maintenanceServer records each request and answers with the next body; the
+// last one repeats. A body "412" answers with a refusal.
+func maintenanceServer(t *testing.T, bodies ...string) (*httptest.Server, *[]string) {
+	t.Helper()
+	var calls []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		calls = append(calls, r.Method+" "+r.URL.Path+" "+strings.TrimSpace(string(b)))
+		body := bodies[min(len(calls)-1, len(bodies)-1)]
+		w.Header().Set("Content-Type", "application/json")
+		switch body {
+		case "404":
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"success":false,"error":"Database not found"}`))
+			return
+		case "412":
+			w.WriteHeader(http.StatusPreconditionFailed)
+			_, _ = w.Write([]byte(`{"success":false,"error":"No update is planned for this database."}`))
+			return
+		}
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &calls
+}
+
+const maintenancePath = "/api/v1/databases/" + upgradeDBID + "/maintenance"
+
+// Maintenance reads the view: the window, the planned update with its dates
+// and the history.
+func TestDatabaseMaintenance(t *testing.T) {
+	srv, calls := maintenanceServer(t, maintenanceView(maintenanceUpdate(9, "scheduled", ""), maintenanceUpdate(4, "done", "")))
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+
+	m, _, err := client.Databases.Maintenance(context.Background(), upgradeDBID)
+	if err != nil {
+		t.Fatalf("maintenance: %v", err)
+	}
+	if (*calls)[0] != "GET "+maintenancePath+" " {
+		t.Errorf("request %q", (*calls)[0])
+	}
+	if m.WindowDay == nil || *m.WindowDay != 2 || m.WindowHour == nil || *m.WindowHour != 3 {
+		t.Errorf("window: %+v", m)
+	}
+	u := m.Upcoming
+	if u == nil || u.ID == nil || *u.ID != 9 || StringValue(u.State) != DatabaseUpdateScheduled || u.MeasuredMs != nil ||
+		u.LastDate == nil || !u.LastDate.Equal(time.Date(2026, 12, 27, 7, 0, 0, 0, time.UTC)) || StringValue(u.StartedBy) != DatabaseUpdateByWindow {
+		t.Errorf("upcoming: %+v", u)
+	}
+	if h := deref(m.History); len(h) != 1 || StringValue(h[0].State) != DatabaseUpdateDone {
+		t.Errorf("history: %+v", h)
+	}
+}
+
+// SetMaintenanceWindow sends day and hour, or {"auto": true} when both are nil.
+func TestDatabaseSetMaintenanceWindow(t *testing.T) {
+	srv, calls := maintenanceServer(t, maintenanceView("null"))
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+	day, hour := 2, 0
+	if _, _, err := client.Databases.SetMaintenanceWindow(context.Background(), upgradeDBID, &day, &hour); err != nil {
+		t.Fatalf("set window: %v", err)
+	}
+	if _, _, err := client.Databases.SetMaintenanceWindow(context.Background(), upgradeDBID, nil, nil); err != nil {
+		t.Fatalf("auto window: %v", err)
+	}
+	want := []string{
+		"PUT " + maintenancePath + `/window {"day":2,"hour":0}`,
+		"PUT " + maintenancePath + `/window {"auto":true}`,
+	}
+	for i, w := range want {
+		if (*calls)[i] != w {
+			t.Errorf("call %d: %q, want %q", i, (*calls)[i], w)
+		}
+	}
+}
+
+// PostponeUpdate sends no time for the next window, or the time asked for.
+func TestDatabasePostponeUpdate(t *testing.T) {
+	srv, calls := maintenanceServer(t, maintenanceView(maintenanceUpdate(9, "scheduled", "")))
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+	if _, _, err := client.Databases.PostponeUpdate(context.Background(), upgradeDBID, nil); err != nil {
+		t.Fatalf("postpone: %v", err)
+	}
+	to := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	if _, _, err := client.Databases.PostponeUpdate(context.Background(), upgradeDBID, &to); err != nil {
+		t.Fatalf("postpone to: %v", err)
+	}
+	want := []string{
+		"POST " + maintenancePath + `/postpone {}`,
+		"POST " + maintenancePath + `/postpone {"to":"2026-12-20T10:00:00Z"}`,
+	}
+	for i, w := range want {
+		if (*calls)[i] != w {
+			t.Errorf("call %d: %q, want %q", i, (*calls)[i], w)
+		}
+	}
+}
+
+// UpdateNow posts to update-now; a 412 refusal comes back with the API's
+// message unchanged.
+func TestDatabaseUpdateNow(t *testing.T) {
+	srv, calls := maintenanceServer(t, maintenanceView(maintenanceUpdate(9, "scheduled", "")), "412")
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+	m, _, err := client.Databases.UpdateNow(context.Background(), upgradeDBID)
+	if err != nil || m.Upcoming == nil {
+		t.Fatalf("update now: %v %+v", err, m)
+	}
+	if (*calls)[0] != "POST "+maintenancePath+"/update-now " {
+		t.Errorf("request %q", (*calls)[0])
+	}
+	_, resp, err := client.Databases.UpdateNow(context.Background(), upgradeDBID)
+	var apiErr *ErrorResponse
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusPreconditionFailed || apiErr.Message != "No update is planned for this database." {
+		t.Fatalf("refusal: %v", err)
+	}
+	if resp == nil || resp.StatusCode != http.StatusPreconditionFailed {
+		t.Errorf("refusal response %+v", resp)
+	}
+}
+
+// WaitForUpdate polls until the update is in the history: done returns it,
+// failed returns an *UpdateError with the API's sentence.
+func TestDatabaseWaitForUpdate(t *testing.T) {
+	const reason = "The update to PostgreSQL 18.8 did not complete, so your database went back to the build it ran before (PostgreSQL 18.7), unchanged."
+	cases := []struct {
+		name  string
+		final string
+		ok    bool
+	}{
+		{"done", maintenanceView("null", maintenanceUpdate(9, "done", ""), maintenanceUpdate(4, "done", "")), true},
+		{"failed", maintenanceView("null", maintenanceUpdate(9, "failed", reason)), false},
+	}
+	for _, c := range cases {
+		srv, calls := maintenanceServer(t,
+			maintenanceView(maintenanceUpdate(9, "scheduled", "")),
+			maintenanceView(maintenanceUpdate(9, "running", "")),
+			c.final,
+		)
+		client := NewFromToken("test", SetBaseURL(srv.URL))
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		u, err := client.Databases.WaitForUpdate(ctx, upgradeDBID, 9)
+		cancel()
+		if len(*calls) != 3 {
+			t.Errorf("%s: %d polls", c.name, len(*calls))
+		}
+		if c.ok {
+			if err != nil || u == nil || StringValue(u.State) != DatabaseUpdateDone {
+				t.Errorf("%s: %v %+v", c.name, err, u)
+			}
+			continue
+		}
+		var upErr *UpdateError
+		if !errors.As(err, &upErr) || upErr.Message != reason || upErr.UpdateID != 9 {
+			t.Errorf("%s: error %v", c.name, err)
+		}
+	}
+}
+
+// An update that is no longer planned, or a database that is gone, ends the
+// wait with an error.
+func TestDatabaseWaitForUpdateGone(t *testing.T) {
+	cases := []struct{ name, body, want string }{
+		{"not planned", maintenanceView("null"), "no longer planned"},
+		{"another update", maintenanceView(maintenanceUpdate(10, "scheduled", "")), "no longer planned"},
+		{"gone", "404", "not found"},
+	}
+	for _, c := range cases {
+		srv, _ := maintenanceServer(t, c.body)
+		client := NewFromToken("test", SetBaseURL(srv.URL))
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		_, err := client.Databases.WaitForUpdate(ctx, upgradeDBID, 9)
+		cancel()
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: error %v, want %q", c.name, err, c.want)
+		}
 	}
 }
