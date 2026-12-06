@@ -4357,9 +4357,11 @@ type AppServiceStatus string
 
 // AppSpendSettings defines model for AppSpendSettings.
 type AppSpendSettings struct {
-	CapAction     *AppSpendSettingsCapAction `json:"cap_action,omitempty"`
-	Enabled       *bool                      `json:"enabled,omitempty"`
-	MonthlyCapUsd *float32                   `json:"monthly_cap_usd,omitempty"`
+	CapAction *AppSpendSettingsCapAction `json:"cap_action,omitempty"`
+	Enabled   *bool                      `json:"enabled,omitempty"`
+
+	// MonthlyCapUsd The cap in USD. Only with `account.billing.view`.
+	MonthlyCapUsd *float32 `json:"monthly_cap_usd,omitempty"`
 
 	// PausedByCap True while the cap has the account's apps paused.
 	PausedByCap *bool `json:"paused_by_cap,omitempty"`
@@ -4415,13 +4417,17 @@ type AppUsage struct {
 	PeriodEnd   *time.Time `json:"period_end,omitempty"`
 	PeriodStart *time.Time `json:"period_start,omitempty"`
 	Services    *[]struct {
-		EstimatedCostUsd *float32 `json:"estimated_cost_usd,omitempty"`
-		ReplicaHours     *float32 `json:"replica_hours,omitempty"`
-		ServiceID        *string  `json:"service_id,omitempty"`
-		ServiceName      *string  `json:"service_name,omitempty"`
-		TierID           *int     `json:"tier_id,omitempty"`
+		// EstimatedCostUsd Left out without `project.billing.view` in the service's project.
+		EstimatedCostUsd *float32            `json:"estimated_cost_usd,omitempty"`
+		ProjectID        *openapi_types.UUID `json:"project_id,omitempty"`
+		ReplicaHours     *float32            `json:"replica_hours,omitempty"`
+		ServiceID        *string             `json:"service_id,omitempty"`
+		ServiceName      *string             `json:"service_name,omitempty"`
+		TierID           *int                `json:"tier_id,omitempty"`
 	} `json:"services,omitempty"`
-	Success               *bool    `json:"success,omitempty"`
+	Success *bool `json:"success,omitempty"`
+
+	// TotalEstimatedCostUsd Only with `account.billing.view`.
 	TotalEstimatedCostUsd *float32 `json:"total_estimated_cost_usd,omitempty"`
 }
 
@@ -4513,7 +4519,7 @@ type Backup struct {
 	// Name Backup display name
 	Name string `json:"name"`
 
-	// PricePerHour Hourly storage cost in USD
+	// PricePerHour Hourly storage cost in USD. Left out without `project.billing.view` in the backup's project.
 	PricePerHour *string `json:"price_per_hour,omitempty"`
 
 	// ProductVM Source VM UUID
@@ -4572,7 +4578,7 @@ type BackupSchedule struct {
 	// NextRunAt Next time this schedule runs (UTC).
 	NextRunAt *time.Time `json:"next_run_at,omitempty"`
 
-	// PricePerHour Hourly cost in USD
+	// PricePerHour Hourly cost in USD. Left out without `project.billing.view` in the schedule's project.
 	PricePerHour *string `json:"price_per_hour,omitempty"`
 
 	// ProductVM Source VM UUID
@@ -5361,7 +5367,7 @@ type Database struct {
 		StorageUsedBytes     *int `json:"storage_used_bytes,omitempty"`
 	} `json:"metrics,omitempty"`
 
-	// MonthlyPrice Monthly price in USD
+	// MonthlyPrice Monthly price in USD. Left out without `project.billing.view` in the database's project.
 	MonthlyPrice *float32 `json:"monthly_price,omitempty"`
 
 	// Name Display name
@@ -5375,7 +5381,7 @@ type Database struct {
 	// PlanID Pricing plan ID (see `GET /api/v1/databases/plans`)
 	PlanID *int `json:"plan_id,omitempty"`
 
-	// PricePerHour Hourly billing rate in USD
+	// PricePerHour Hourly billing rate in USD. Left out without `project.billing.view` in the database's project.
 	PricePerHour *float32 `json:"price_per_hour,omitempty"`
 
 	// ProjectID Project this database belongs to
@@ -6458,10 +6464,12 @@ type FunctionsPricing struct {
 
 // FunctionsSpendSettings defines model for FunctionsSpendSettings.
 type FunctionsSpendSettings struct {
-	CapAction     *FunctionsSpendSettingsCapAction `json:"cap_action,omitempty"`
-	Enabled       *bool                            `json:"enabled,omitempty"`
-	MonthlyCapUsd *float32                         `json:"monthly_cap_usd,omitempty"`
-	PausedByCap   *bool                            `json:"paused_by_cap,omitempty"`
+	CapAction *FunctionsSpendSettingsCapAction `json:"cap_action,omitempty"`
+	Enabled   *bool                            `json:"enabled,omitempty"`
+
+	// MonthlyCapUsd The cap in USD. Only with `account.billing.view`.
+	MonthlyCapUsd *float32 `json:"monthly_cap_usd,omitempty"`
+	PausedByCap   *bool    `json:"paused_by_cap,omitempty"`
 }
 
 // FunctionsSpendSettingsCapAction defines model for FunctionsSpendSettings.CapAction.
@@ -6473,16 +6481,38 @@ type FunctionsUsage struct {
 	AiConversions *int `json:"ai_conversions,omitempty"`
 
 	// AsOf Metering watermark (near-real-time)
-	AsOf       *time.Time `json:"as_of,omitempty"`
-	CPUSeconds *float32   `json:"cpu_seconds,omitempty"`
+	AsOf *time.Time `json:"as_of,omitempty"`
 
-	// EstimatedCostUsd Month-to-date, after the free tier
-	EstimatedCostUsd         *float32   `json:"estimated_cost_usd,omitempty"`
-	FreeGbSecondsRemaining   *float32   `json:"free_gb_seconds_remaining,omitempty"`
+	// ByFunction The functions in your key's reach, each in its project.
+	ByFunction *[]struct {
+		CPUSeconds *float32 `json:"cpu_seconds,omitempty"`
+
+		// EstimatedCostUsd Left out without `project.billing.view` in the function's project.
+		EstimatedCostUsd *float32            `json:"estimated_cost_usd,omitempty"`
+		FunctionID       *string             `json:"function_id,omitempty"`
+		MemoryGbSeconds  *float32            `json:"memory_gb_seconds,omitempty"`
+		Name             *string             `json:"name,omitempty"`
+		ProjectID        *openapi_types.UUID `json:"project_id,omitempty"`
+		RequestCount     *int                `json:"request_count,omitempty"`
+		Slug             *string             `json:"slug,omitempty"`
+		WarmGbSeconds    *float32            `json:"warm_gb_seconds,omitempty"`
+	} `json:"by_function,omitempty"`
+	CPUSeconds *float32 `json:"cpu_seconds,omitempty"`
+
+	// EstimatedCostUsd Month-to-date, after the free tier. The account's charge needs `account.billing.view`; with `function_id`, the function's cost needs `project.billing.view` in its project.
+	EstimatedCostUsd *float32 `json:"estimated_cost_usd,omitempty"`
+
+	// FreeGbSecondsRemaining Only with `account.billing.view`.
+	FreeGbSecondsRemaining *float32 `json:"free_gb_seconds_remaining,omitempty"`
+
+	// FreeVcpuSecondsRemaining Only with `account.billing.view`.
 	FreeVcpuSecondsRemaining *float32   `json:"free_vcpu_seconds_remaining,omitempty"`
 	MemoryGbSeconds          *float32   `json:"memory_gb_seconds,omitempty"`
 	PeriodEnd                *time.Time `json:"period_end,omitempty"`
 	PeriodStart              *time.Time `json:"period_start,omitempty"`
+
+	// ProjectID With `function_id`, the function's project.
+	ProjectID *openapi_types.UUID `json:"project_id,omitempty"`
 
 	// RequestCount Informational — requests are free
 	RequestCount  *int     `json:"request_count,omitempty"`
@@ -6566,8 +6596,10 @@ type K8SCluster struct {
 	Name           string         `json:"name"`
 	NodePools      *[]K8SNodePool `json:"node_pools,omitempty"`
 
-	// PricePerHour Current hourly price (workers + HA fee; control plane is free, PVC storage bills separately per GB)
-	PricePerHour  *float64 `json:"price_per_hour,omitempty"`
+	// PricePerHour Current hourly price (workers + HA fee; control plane is free, PVC storage bills separately per GB). Left out without `project.billing.view` in the cluster's project.
+	PricePerHour *float64 `json:"price_per_hour,omitempty"`
+
+	// PricePerMonth Current monthly price. Left out without `project.billing.view` in the cluster's project.
 	PricePerMonth *float64 `json:"price_per_month,omitempty"`
 
 	// PrivateVip Cluster gateway IP inside the VPC
@@ -6647,7 +6679,9 @@ type K8SClusterNode struct {
 	Name             *string             `json:"name,omitempty"`
 	OsImage          *string             `json:"os_image,omitempty"`
 	PoolID           *openapi_types.UUID `json:"pool_id,omitempty"`
-	PricePerHour     *float64            `json:"price_per_hour,omitempty"`
+
+	// PricePerHour Left out without `project.billing.view` in the cluster's project.
+	PricePerHour *float64 `json:"price_per_hour,omitempty"`
 
 	// RAM GB
 	RAM   *int  `json:"ram,omitempty"`
@@ -6750,12 +6784,14 @@ type K8SNode struct {
 	CreatedAt *time.Time          `json:"created_at,omitempty"`
 
 	// Disk GB
-	Disk         *int                `json:"disk,omitempty"`
-	ID           *openapi_types.UUID `json:"id,omitempty"`
-	IPAddress    *string             `json:"ip_address,omitempty"`
-	Name         *string             `json:"name,omitempty"`
-	PoolID       *openapi_types.UUID `json:"pool_id,omitempty"`
-	PricePerHour *float64            `json:"price_per_hour,omitempty"`
+	Disk      *int                `json:"disk,omitempty"`
+	ID        *openapi_types.UUID `json:"id,omitempty"`
+	IPAddress *string             `json:"ip_address,omitempty"`
+	Name      *string             `json:"name,omitempty"`
+	PoolID    *openapi_types.UUID `json:"pool_id,omitempty"`
+
+	// PricePerHour Left out without `project.billing.view` in the cluster's project.
+	PricePerHour *float64 `json:"price_per_hour,omitempty"`
 
 	// RAM GB
 	RAM *int `json:"ram,omitempty"`
@@ -7504,7 +7540,7 @@ type Snapshot struct {
 	// Name Snapshot display name
 	Name string `json:"name"`
 
-	// PricePerHour Hourly storage cost in USD
+	// PricePerHour Hourly storage cost in USD. Left out without `project.billing.view` in the snapshot's project.
 	PricePerHour *string `json:"price_per_hour,omitempty"`
 
 	// ProductVM Source VM UUID (when `type` is `vm`)
@@ -7846,8 +7882,8 @@ type VM struct {
 	// Name VM display name
 	Name string `json:"name"`
 
-	// PricePerHour Hourly billing rate in USD
-	PricePerHour string `json:"price_per_hour"`
+	// PricePerHour Hourly billing rate in USD. Left out without `project.billing.view` in the server's project.
+	PricePerHour string `json:"price_per_hour,omitempty"`
 
 	// PricingID Pricing plan ID
 	PricingID int `json:"pricing_id"`
@@ -8243,7 +8279,7 @@ type Volume struct {
 	// Name Volume display name
 	Name string `json:"name"`
 
-	// PricePerHour Hourly billing rate in USD
+	// PricePerHour Hourly billing rate in USD. Left out without `project.billing.view` in the volume's project.
 	PricePerHour *string `json:"price_per_hour,omitempty"`
 
 	// ProductVM UUID of the VM the volume is currently attached to. Empty when detached.
@@ -8662,7 +8698,9 @@ type UpdateFunctionsSpendSettingsJSONBody struct {
 
 // GetFunctionsUsageParams defines parameters for GetFunctionsUsage.
 type GetFunctionsUsageParams struct {
-	// FunctionID Scope to one function (pre-free-tier view; the free tier is account-wide)
+	// FunctionID Scope to one function (pre-free-tier view; the free tier is account-wide).
+	// The totals are then that function's, with its `project_id`. A
+	// function outside your key's projects answers 404.
 	FunctionID *string `form:"function_id,omitempty" json:"function_id,omitempty"`
 }
 
@@ -32944,10 +32982,8 @@ type GetFunctionsSpendSettingsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		Data *struct {
-			Settings *FunctionsSpendSettings `json:"settings,omitempty"`
-		} `json:"data,omitempty"`
-		Success *bool `json:"success,omitempty"`
+		Settings *FunctionsSpendSettings `json:"settings,omitempty"`
+		Success  *bool                   `json:"success,omitempty"`
 	}
 	JSON401 *Unauthorized
 }
@@ -32972,10 +33008,8 @@ type UpdateFunctionsSpendSettingsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		Data *struct {
-			Settings *FunctionsSpendSettings `json:"settings,omitempty"`
-		} `json:"data,omitempty"`
-		Success *bool `json:"success,omitempty"`
+		Settings *FunctionsSpendSettings `json:"settings,omitempty"`
+		Success  *bool                   `json:"success,omitempty"`
 	}
 	JSON400 *BadRequest
 	JSON401 *Unauthorized
@@ -33001,10 +33035,50 @@ type GetFunctionsUsageResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		Data    *FunctionsUsage `json:"data,omitempty"`
-		Success *bool           `json:"success,omitempty"`
+		// AiConversions AI Lambda-rewrites used this calendar month
+		AiConversions *int `json:"ai_conversions,omitempty"`
+
+		// AsOf Metering watermark (near-real-time)
+		AsOf *time.Time `json:"as_of,omitempty"`
+
+		// ByFunction The functions in your key's reach, each in its project.
+		ByFunction *[]struct {
+			CPUSeconds *float32 `json:"cpu_seconds,omitempty"`
+
+			// EstimatedCostUsd Left out without `project.billing.view` in the function's project.
+			EstimatedCostUsd *float32            `json:"estimated_cost_usd,omitempty"`
+			FunctionID       *string             `json:"function_id,omitempty"`
+			MemoryGbSeconds  *float32            `json:"memory_gb_seconds,omitempty"`
+			Name             *string             `json:"name,omitempty"`
+			ProjectID        *openapi_types.UUID `json:"project_id,omitempty"`
+			RequestCount     *int                `json:"request_count,omitempty"`
+			Slug             *string             `json:"slug,omitempty"`
+			WarmGbSeconds    *float32            `json:"warm_gb_seconds,omitempty"`
+		} `json:"by_function,omitempty"`
+		CPUSeconds *float32 `json:"cpu_seconds,omitempty"`
+
+		// EstimatedCostUsd Month-to-date, after the free tier. The account's charge needs `account.billing.view`; with `function_id`, the function's cost needs `project.billing.view` in its project.
+		EstimatedCostUsd *float32 `json:"estimated_cost_usd,omitempty"`
+
+		// FreeGbSecondsRemaining Only with `account.billing.view`.
+		FreeGbSecondsRemaining *float32 `json:"free_gb_seconds_remaining,omitempty"`
+
+		// FreeVcpuSecondsRemaining Only with `account.billing.view`.
+		FreeVcpuSecondsRemaining *float32   `json:"free_vcpu_seconds_remaining,omitempty"`
+		MemoryGbSeconds          *float32   `json:"memory_gb_seconds,omitempty"`
+		PeriodEnd                *time.Time `json:"period_end,omitempty"`
+		PeriodStart              *time.Time `json:"period_start,omitempty"`
+
+		// ProjectID With `function_id`, the function's project.
+		ProjectID *openapi_types.UUID `json:"project_id,omitempty"`
+
+		// RequestCount Informational — requests are free
+		RequestCount  *int     `json:"request_count,omitempty"`
+		Success       *bool    `json:"success,omitempty"`
+		WarmGbSeconds *float32 `json:"warm_gb_seconds,omitempty"`
 	}
 	JSON401 *Unauthorized
+	JSON404 *NotFound
 }
 
 // Status returns HTTPResponse.Status
@@ -34736,7 +34810,9 @@ type ListK8SClusterVolumesResponse struct {
 			Name *string `json:"name,omitempty"`
 
 			// NodeIP Internal IP of the worker it is attached to ("" when detached)
-			NodeIP       *string  `json:"node_ip,omitempty"`
+			NodeIP *string `json:"node_ip,omitempty"`
+
+			// PricePerHour Left out without `project.billing.view` in the cluster's project.
 			PricePerHour *float64 `json:"price_per_hour,omitempty"`
 
 			// PvName Kubernetes PersistentVolume name
@@ -45736,10 +45812,8 @@ func ParseGetFunctionsSpendSettingsResponse(rsp *http.Response) (*GetFunctionsSp
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			Data *struct {
-				Settings *FunctionsSpendSettings `json:"settings,omitempty"`
-			} `json:"data,omitempty"`
-			Success *bool `json:"success,omitempty"`
+			Settings *FunctionsSpendSettings `json:"settings,omitempty"`
+			Success  *bool                   `json:"success,omitempty"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -45774,10 +45848,8 @@ func ParseUpdateFunctionsSpendSettingsResponse(rsp *http.Response) (*UpdateFunct
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			Data *struct {
-				Settings *FunctionsSpendSettings `json:"settings,omitempty"`
-			} `json:"data,omitempty"`
-			Success *bool `json:"success,omitempty"`
+			Settings *FunctionsSpendSettings `json:"settings,omitempty"`
+			Success  *bool                   `json:"success,omitempty"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -45819,8 +45891,47 @@ func ParseGetFunctionsUsageResponse(rsp *http.Response) (*GetFunctionsUsageRespo
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			Data    *FunctionsUsage `json:"data,omitempty"`
-			Success *bool           `json:"success,omitempty"`
+			// AiConversions AI Lambda-rewrites used this calendar month
+			AiConversions *int `json:"ai_conversions,omitempty"`
+
+			// AsOf Metering watermark (near-real-time)
+			AsOf *time.Time `json:"as_of,omitempty"`
+
+			// ByFunction The functions in your key's reach, each in its project.
+			ByFunction *[]struct {
+				CPUSeconds *float32 `json:"cpu_seconds,omitempty"`
+
+				// EstimatedCostUsd Left out without `project.billing.view` in the function's project.
+				EstimatedCostUsd *float32            `json:"estimated_cost_usd,omitempty"`
+				FunctionID       *string             `json:"function_id,omitempty"`
+				MemoryGbSeconds  *float32            `json:"memory_gb_seconds,omitempty"`
+				Name             *string             `json:"name,omitempty"`
+				ProjectID        *openapi_types.UUID `json:"project_id,omitempty"`
+				RequestCount     *int                `json:"request_count,omitempty"`
+				Slug             *string             `json:"slug,omitempty"`
+				WarmGbSeconds    *float32            `json:"warm_gb_seconds,omitempty"`
+			} `json:"by_function,omitempty"`
+			CPUSeconds *float32 `json:"cpu_seconds,omitempty"`
+
+			// EstimatedCostUsd Month-to-date, after the free tier. The account's charge needs `account.billing.view`; with `function_id`, the function's cost needs `project.billing.view` in its project.
+			EstimatedCostUsd *float32 `json:"estimated_cost_usd,omitempty"`
+
+			// FreeGbSecondsRemaining Only with `account.billing.view`.
+			FreeGbSecondsRemaining *float32 `json:"free_gb_seconds_remaining,omitempty"`
+
+			// FreeVcpuSecondsRemaining Only with `account.billing.view`.
+			FreeVcpuSecondsRemaining *float32   `json:"free_vcpu_seconds_remaining,omitempty"`
+			MemoryGbSeconds          *float32   `json:"memory_gb_seconds,omitempty"`
+			PeriodEnd                *time.Time `json:"period_end,omitempty"`
+			PeriodStart              *time.Time `json:"period_start,omitempty"`
+
+			// ProjectID With `function_id`, the function's project.
+			ProjectID *openapi_types.UUID `json:"project_id,omitempty"`
+
+			// RequestCount Informational — requests are free
+			RequestCount  *int     `json:"request_count,omitempty"`
+			Success       *bool    `json:"success,omitempty"`
+			WarmGbSeconds *float32 `json:"warm_gb_seconds,omitempty"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -45833,6 +45944,13 @@ func ParseGetFunctionsUsageResponse(rsp *http.Response) (*GetFunctionsUsageRespo
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -48408,7 +48526,9 @@ func ParseListK8SClusterVolumesResponse(rsp *http.Response) (*ListK8SClusterVolu
 				Name *string `json:"name,omitempty"`
 
 				// NodeIP Internal IP of the worker it is attached to ("" when detached)
-				NodeIP       *string  `json:"node_ip,omitempty"`
+				NodeIP *string `json:"node_ip,omitempty"`
+
+				// PricePerHour Left out without `project.billing.view` in the cluster's project.
 				PricePerHour *float64 `json:"price_per_hour,omitempty"`
 
 				// PvName Kubernetes PersistentVolume name

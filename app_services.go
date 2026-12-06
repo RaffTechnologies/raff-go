@@ -393,27 +393,36 @@ type AddAppCustomDomainRequest struct {
 
 // AppServiceUsage is one service's month-to-date usage and estimated charge.
 type AppServiceUsage struct {
-	ServiceID        string  `json:"service_id"`
-	ServiceName      string  `json:"service_name"`
-	TierID           int     `json:"tier_id"`
-	ReplicaHours     float64 `json:"replica_hours"`
-	EstimatedCostUSD float64 `json:"estimated_cost_usd"`
+	ServiceID   string `json:"service_id"`
+	ServiceName string `json:"service_name"`
+	// ProjectID is the service's project ("" when it has none).
+	ProjectID    string  `json:"project_id,omitempty"`
+	TierID       int     `json:"tier_id"`
+	ReplicaHours float64 `json:"replica_hours"`
+	// EstimatedCostUSD is nil when the key's role lacks project.billing.view
+	// in the service's project.
+	EstimatedCostUSD *float64 `json:"estimated_cost_usd,omitempty"`
 }
 
-// AppUsage is the account's Apps usage for a billing period.
+// AppUsage is the account's Apps usage for a billing period. Services lists
+// the services of the projects where the key's role holds apps.view (every
+// service with account.billing.view).
 type AppUsage struct {
-	Services              []AppServiceUsage `json:"services"`
-	TotalEstimatedCostUSD float64           `json:"total_estimated_cost_usd"`
-	PeriodStart           string            `json:"period_start"`
-	PeriodEnd             string            `json:"period_end"`
+	Services []AppServiceUsage `json:"services"`
+	// TotalEstimatedCostUSD is the account's total: nil without
+	// account.billing.view.
+	TotalEstimatedCostUSD *float64 `json:"total_estimated_cost_usd,omitempty"`
+	PeriodStart           string   `json:"period_start"`
+	PeriodEnd             string   `json:"period_end"`
 }
 
 // AppSpendSettings is the account's Apps spend cap.
 type AppSpendSettings struct {
-	Enabled       bool    `json:"enabled"`
-	MonthlyCapUSD float64 `json:"monthly_cap_usd"`
-	CapAction     string  `json:"cap_action"`
-	PausedByCap   bool    `json:"paused_by_cap"`
+	Enabled bool `json:"enabled"`
+	// MonthlyCapUSD is nil without account.billing.view.
+	MonthlyCapUSD *float64 `json:"monthly_cap_usd,omitempty"`
+	CapAction     string   `json:"cap_action"`
+	PausedByCap   bool     `json:"paused_by_cap"`
 }
 
 // UpdateAppSpendSettingsRequest changes the account's Apps spend cap. Only

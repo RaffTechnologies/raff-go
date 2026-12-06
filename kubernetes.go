@@ -77,13 +77,15 @@ type K8sClusterListOptions = spec.ListK8SClustersParams
 
 // K8sClusterVolume is one PVC-provisioned Raff Volume of a cluster.
 type K8sClusterVolume struct {
-	VolumeID     int        `json:"volume_id"`
-	Name         string     `json:"name"`    // display name (<cluster>-<namespace>-<claim>)
-	PVName       string     `json:"pv_name"` // Kubernetes PersistentVolume name
-	SizeGB       int        `json:"size_gb"`
-	Status       string     `json:"status"`
-	NodeIP       string     `json:"node_ip"` // internal IP of the attached worker ("" when detached)
-	PricePerHour float64    `json:"price_per_hour"`
+	VolumeID int    `json:"volume_id"`
+	Name     string `json:"name"`    // display name (<cluster>-<namespace>-<claim>)
+	PVName   string `json:"pv_name"` // Kubernetes PersistentVolume name
+	SizeGB   int    `json:"size_gb"`
+	Status   string `json:"status"`
+	NodeIP   string `json:"node_ip"` // internal IP of the attached worker ("" when detached)
+	// PricePerHour is nil when the key's role lacks project.billing.view in
+	// the cluster's project.
+	PricePerHour *float64   `json:"price_per_hour,omitempty"`
 	CreatedAt    *time.Time `json:"created_at,omitempty"`
 }
 
@@ -369,9 +371,7 @@ func (s *KubernetesServiceOp) ListClusterVolumes(ctx context.Context, clusterID 
 			if v.NodeIP != nil {
 				vol.NodeIP = *v.NodeIP
 			}
-			if v.PricePerHour != nil {
-				vol.PricePerHour = *v.PricePerHour
-			}
+			vol.PricePerHour = v.PricePerHour
 			volumes = append(volumes, vol)
 		}
 	}
