@@ -5393,10 +5393,10 @@ type Database struct {
 	// PublicAllowlist Source CIDRs allowed on the public endpoint. Empty = allow all sources.
 	PublicAllowlist *[]string `json:"public_allowlist,omitempty"`
 
-	// PublicDNSHostname Public endpoint hostname (empty when public access is off)
+	// PublicDNSHostname Public endpoint hostname (empty when public access is off, and for a short time after it is turned on while the public address is being opened)
 	PublicDNSHostname *string `json:"public_dns_hostname,omitempty"`
 
-	// PublicPort The database's own public port on `public_dns_hostname`; `0` when public access is off. For PostgreSQL and ClickHouse, `public_port` and `public_port + 1` (PostgreSQL: pooled and direct; ClickHouse: HTTPS and native). PostgreSQL is also reachable on the standard ports 6543 (pooled) and 5432 (direct), routed by the hostname the client sends over TLS; use `public_port` for old clients that do not send it. The port stays the same when public access is turned off and on again.
+	// PublicPort The database's own public port on `public_dns_hostname`; `0` when public access is off. It is also `0` for a short time after public access is turned on, while the public address is being opened: `public_access` is `true` then, and the port appears when you read the database again. For PostgreSQL and ClickHouse, `public_port` and `public_port + 1` (PostgreSQL: pooled and direct; ClickHouse: HTTPS and native). PostgreSQL is also reachable on the standard ports 6543 (pooled) and 5432 (direct), routed by the hostname the client sends over TLS; use `public_port` for old clients that do not send it. The port stays the same when public access is turned off and on again.
 	PublicPort *int `json:"public_port,omitempty"`
 
 	// Region Data center region
@@ -5412,7 +5412,7 @@ type Database struct {
 	//
 	// - Creation: `pending`, then `deploying`, then `running`. A database with public access reports `running` only once its public address accepts connections.
 	// - `warning`: running with a problem (a component down, storage full). When the database stopped answering, `down_since` is set.
-	// - `resizing`: a plan, storage, high availability or replica change is being applied (a short restart, not an outage), or a planned update to a newer build is running (`status_message` starts with `Updating`; see `GET /api/v1/databases/{database_id}/maintenance`).
+	// - `resizing`: a plan, storage, high availability or replica change is being applied (a short restart, not an outage), or a planned update to a newer build is running (`status_message` starts with `Updating`; see `GET /api/v1/databases/{database_id}/maintenance`). A Valkey upgrade to a newer major version also shows as `resizing`, with `status_message` `Upgrading to Valkey 9`.
 	// - `restoring`: an in-place restore is in progress.
 	// - `upgrading`: being upgraded to a newer major version. `status_message` says the step. The database is offline for part of it.
 	// - `moving`: Raff is moving the database to other hardware for maintenance.
@@ -5437,7 +5437,7 @@ type Database struct {
 	// UpgradeNote When `upgrade_versions` is empty and an upgrade exists that this database cannot take yet, the reason in plain words. Empty otherwise.
 	UpgradeNote *string `json:"upgrade_note,omitempty"`
 
-	// UpgradeVersions Major versions this database can be upgraded to, newest first. Empty when there is none.
+	// UpgradeVersions Major versions this database can be upgraded to, newest first. Empty when there is none. PostgreSQL and Valkey (a running Valkey 8 database has `["9"]`); always empty for other engines.
 	UpgradeVersions *[]string `json:"upgrade_versions,omitempty"`
 
 	// VpcID VPC the private endpoint is attached to (empty if not yet connected)
@@ -5454,7 +5454,7 @@ type DatabaseRegion string
 //
 // - Creation: `pending`, then `deploying`, then `running`. A database with public access reports `running` only once its public address accepts connections.
 // - `warning`: running with a problem (a component down, storage full). When the database stopped answering, `down_since` is set.
-// - `resizing`: a plan, storage, high availability or replica change is being applied (a short restart, not an outage), or a planned update to a newer build is running (`status_message` starts with `Updating`; see `GET /api/v1/databases/{database_id}/maintenance`).
+// - `resizing`: a plan, storage, high availability or replica change is being applied (a short restart, not an outage), or a planned update to a newer build is running (`status_message` starts with `Updating`; see `GET /api/v1/databases/{database_id}/maintenance`). A Valkey upgrade to a newer major version also shows as `resizing`, with `status_message` `Upgrading to Valkey 9`.
 // - `restoring`: an in-place restore is in progress.
 // - `upgrading`: being upgraded to a newer major version. `status_message` says the step. The database is offline for part of it.
 // - `moving`: Raff is moving the database to other hardware for maintenance.
@@ -5471,7 +5471,7 @@ type DatabaseBackup struct {
 	// BackupType `base` = nightly automatic backup; `on_demand` = manually requested; `before_upgrade` = taken automatically right before an upgrade to a newer major version; `after_upgrade` = the first backup on the new version
 	BackupType *DatabaseBackupBackupType `json:"backup_type,omitempty"`
 
-	// BeforeUpgrade True for a backup made before the database's last upgrade to a newer major version. It holds the older version; restoring it returns to that version.
+	// BeforeUpgrade True for a backup made before the database's last upgrade to a newer major version. It holds the older version; restoring it returns to that version. PostgreSQL only; always `false` on Valkey backups, where `engine_version` tells the version.
 	BeforeUpgrade *bool `json:"before_upgrade,omitempty"`
 
 	// CompletedAt RFC 3339 (empty while running)
@@ -5481,7 +5481,7 @@ type DatabaseBackup struct {
 	// DatabaseID Database this backup belongs to
 	DatabaseID *openapi_types.UUID `json:"database_id,omitempty"`
 
-	// EngineVersion Major version the backup's data is on
+	// EngineVersion Major version the backup's data is on. For Valkey, the version that wrote the backup (`8` or `9`).
 	EngineVersion *string `json:"engine_version,omitempty"`
 
 	// ExpiresAt When the backup leaves retention, RFC 3339 (empty when not set)
@@ -5569,10 +5569,10 @@ type DatabaseConnection struct {
 	// Port Endpoint port (PostgreSQL 5432 direct; its pooler is on 6432)
 	Port *int `json:"port,omitempty"`
 
-	// PublicConnectionURI Ready-to-use URI for the public endpoint (includes the password only when revealed). Empty while public access is off.
+	// PublicConnectionURI Ready-to-use URI for the public endpoint (includes the password only when revealed). Empty while public access is off or while the public address is being opened.
 	PublicConnectionURI *string `json:"public_connection_uri,omitempty"`
 
-	// PublicHost Public hostname. Empty while public access is off.
+	// PublicHost Public hostname. Empty while public access is off or while the public address is being opened.
 	PublicHost *string `json:"public_host,omitempty"`
 
 	// PublicPort Public port. PostgreSQL uses the standard direct port 5432 (routed by the hostname your client sends in TLS); ClickHouse uses its native TLS port; other engines use `public_port` of the database.
@@ -5654,7 +5654,7 @@ type DatabaseHAPricing struct {
 	PriceMultiplier *float32 `json:"price_multiplier,omitempty"`
 }
 
-// DatabaseMaintenance A database's planned updates to a newer build of its version, its weekly maintenance window, and the updates and upgrades that ran. When a version reaches the end of its support, the planned update moves the database to the next version instead; `moves_to` says so.
+// DatabaseMaintenance A database's planned updates to a newer build of its version, its weekly maintenance window, and the updates and upgrades that ran. When a version reaches the end of its support, the planned update moves the database to the next version instead; `moves_to` says so. A Valkey upgrade to a newer major version, which only you start, shows here the same way.
 type DatabaseMaintenance struct {
 	// History The most recent updates that ran, `done` or `failed`, newest first.
 	History *[]DatabaseMaintenanceUpdate `json:"history,omitempty"`
@@ -5665,7 +5665,7 @@ type DatabaseMaintenance struct {
 	// UpcomingNote What the planned update brings, in plain words. Empty when none is planned.
 	UpcomingNote *string `json:"upcoming_note,omitempty"`
 
-	// Upgrades Upgrades to a newer major version that ended, newest first (PostgreSQL). Empty for other engines.
+	// Upgrades Upgrades to a newer major version that ended, newest first (PostgreSQL). Empty for other engines; a Valkey upgrade is listed in `history`.
 	Upgrades *[]DatabaseVersionUpgrade `json:"upgrades,omitempty"`
 
 	// WindowAuto Raff picks the window from the database's traffic. `false` when you set it.
@@ -5683,7 +5683,7 @@ type DatabaseMaintenance struct {
 
 // DatabaseMaintenanceResponse defines model for DatabaseMaintenanceResponse.
 type DatabaseMaintenanceResponse struct {
-	// Maintenance A database's planned updates to a newer build of its version, its weekly maintenance window, and the updates and upgrades that ran. When a version reaches the end of its support, the planned update moves the database to the next version instead; `moves_to` says so.
+	// Maintenance A database's planned updates to a newer build of its version, its weekly maintenance window, and the updates and upgrades that ran. When a version reaches the end of its support, the planned update moves the database to the next version instead; `moves_to` says so. A Valkey upgrade to a newer major version, which only you start, shows here the same way.
 	Maintenance *DatabaseMaintenance `json:"maintenance,omitempty"`
 	Success     *bool                `json:"success,omitempty"`
 }
@@ -5714,7 +5714,7 @@ type DatabaseMaintenanceUpdate struct {
 	// Message What happened, in plain words, when the update did not go through. Can also describe an update that changed nothing the database runs. Often empty.
 	Message *string `json:"message,omitempty"`
 
-	// MovesTo The version the update moves the database to, such as `8.4`, when the database's version has reached the end of its support (MySQL 8.0 to 8.4). Empty for an update inside the version, which is every other update.
+	// MovesTo The version the update moves the database to, such as `8.4`, when the database's version has reached the end of its support (MySQL 8.0 to 8.4). For a Valkey upgrade you started (Valkey 8 to 9), `9`. Empty for an update inside the version, which is every other update.
 	MovesTo *string `json:"moves_to,omitempty"`
 
 	// PostponedCount How many times it was postponed
@@ -5745,7 +5745,7 @@ type DatabaseMaintenanceUpdate struct {
 	// - `scheduled`: planned for `scheduled_for`.
 	// - `running`: being applied. `step_note` says the step.
 	// - `done`: the database runs the new build.
-	// - `failed`: the update did not complete and the database went back to the build it ran before. `message` says what happened. After a failed move to another version (`moves_to`), the database can be back as it was when the move started; `message` then says the time.
+	// - `failed`: the update did not complete and the database went back to the build it ran before. `message` says what happened. After a failed move to another version (`moves_to`), the database can be back as it was when the move started; `message` then says the time. After a Valkey upgrade, the database can instead stay on the new version with all its data; `message` then says so.
 	State *string `json:"state,omitempty"`
 
 	// StepNote While `running`, the step in plain words, such as `Taking a backup first. Nothing has changed yet.` Empty otherwise.
@@ -6079,13 +6079,13 @@ type DatabaseVersionUpgrade struct {
 	// State Where the upgrade stands.
 	//
 	// - `backing_up`: the backup before the upgrade is running. Nothing has changed yet.
-	// - `upgrading`: the database is offline and being upgraded.
-	// - `finishing`: up on the new version; extensions are being updated.
-	// - `analyzing`: running again; statistics are being refreshed.
+	// - `upgrading`: the database is being upgraded. A PostgreSQL database is offline; a Valkey database restarts on the new version.
+	// - `finishing`: up on the new version; the last steps are running (PostgreSQL: extensions are being updated).
+	// - `analyzing`: PostgreSQL only. Running again; statistics are being refreshed.
 	// - `done`: the upgrade is complete.
 	// - `reverting`: the upgrade could not complete and the database is returning to its version.
-	// - `failed`: back on its version, unchanged. See `message`.
-	// - `undone`: it had succeeded and was later returned to the older version from a backup.
+	// - `failed`: back on its version, unchanged. See `message`. For Valkey, `message` can instead say the database stays on Valkey 9 with all its data: once it has run on Valkey 9 it cannot return to Valkey 8, and Raff completes the upgrade.
+	// - `undone`: PostgreSQL only. It had succeeded and was later returned to the older version from a backup.
 	State *DatabaseVersionUpgradeState `json:"state,omitempty"`
 
 	// ToVersion Major version the upgrade goes to
@@ -6095,13 +6095,13 @@ type DatabaseVersionUpgrade struct {
 // DatabaseVersionUpgradeState Where the upgrade stands.
 //
 // - `backing_up`: the backup before the upgrade is running. Nothing has changed yet.
-// - `upgrading`: the database is offline and being upgraded.
-// - `finishing`: up on the new version; extensions are being updated.
-// - `analyzing`: running again; statistics are being refreshed.
+// - `upgrading`: the database is being upgraded. A PostgreSQL database is offline; a Valkey database restarts on the new version.
+// - `finishing`: up on the new version; the last steps are running (PostgreSQL: extensions are being updated).
+// - `analyzing`: PostgreSQL only. Running again; statistics are being refreshed.
 // - `done`: the upgrade is complete.
 // - `reverting`: the upgrade could not complete and the database is returning to its version.
-// - `failed`: back on its version, unchanged. See `message`.
-// - `undone`: it had succeeded and was later returned to the older version from a backup.
+// - `failed`: back on its version, unchanged. See `message`. For Valkey, `message` can instead say the database stays on Valkey 9 with all its data: once it has run on Valkey 9 it cannot return to Valkey 8, and Raff completes the upgrade.
+// - `undone`: PostgreSQL only. It had succeeded and was later returned to the older version from a backup.
 type DatabaseVersionUpgradeState string
 
 // DeleteVMRequest defines model for DeleteVMRequest.
@@ -31925,10 +31925,10 @@ type GetDatabaseConnectionResponse struct {
 		// Port Endpoint port (PostgreSQL 5432 direct; its pooler is on 6432)
 		Port *int `json:"port,omitempty"`
 
-		// PublicConnectionURI Ready-to-use URI for the public endpoint (includes the password only when revealed). Empty while public access is off.
+		// PublicConnectionURI Ready-to-use URI for the public endpoint (includes the password only when revealed). Empty while public access is off or while the public address is being opened.
 		PublicConnectionURI *string `json:"public_connection_uri,omitempty"`
 
-		// PublicHost Public hostname. Empty while public access is off.
+		// PublicHost Public hostname. Empty while public access is off or while the public address is being opened.
 		PublicHost *string `json:"public_host,omitempty"`
 
 		// PublicPort Public port. PostgreSQL uses the standard direct port 5432 (routed by the hostname your client sends in TLS); ClickHouse uses its native TLS port; other engines use `public_port` of the database.
@@ -44097,10 +44097,10 @@ func ParseGetDatabaseConnectionResponse(rsp *http.Response) (*GetDatabaseConnect
 			// Port Endpoint port (PostgreSQL 5432 direct; its pooler is on 6432)
 			Port *int `json:"port,omitempty"`
 
-			// PublicConnectionURI Ready-to-use URI for the public endpoint (includes the password only when revealed). Empty while public access is off.
+			// PublicConnectionURI Ready-to-use URI for the public endpoint (includes the password only when revealed). Empty while public access is off or while the public address is being opened.
 			PublicConnectionURI *string `json:"public_connection_uri,omitempty"`
 
-			// PublicHost Public hostname. Empty while public access is off.
+			// PublicHost Public hostname. Empty while public access is off or while the public address is being opened.
 			PublicHost *string `json:"public_host,omitempty"`
 
 			// PublicPort Public port. PostgreSQL uses the standard direct port 5432 (routed by the hostname your client sends in TLS); ClickHouse uses its native TLS port; other engines use `public_port` of the database.
