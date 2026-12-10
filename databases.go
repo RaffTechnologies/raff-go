@@ -231,8 +231,9 @@ type DatabaseService interface {
 	// Resume wakes a free-tier database paused for idleness.
 	Resume(ctx context.Context, databaseID string) (*Database, *Response, error)
 	// Upgrade starts an upgrade to a newer major version, one of the
-	// database's UpgradeVersions. It answers at once with the database in
-	// status upgrading; follow it with WaitForUpgrade.
+	// database's UpgradeVersions (PostgreSQL, and Valkey 8 to 9). It answers
+	// at once with the database in status upgrading (PostgreSQL) or resizing
+	// (Valkey); follow it with WaitForUpgrade.
 	Upgrade(ctx context.Context, databaseID, version string) (*Database, *Response, error)
 
 	// Maintenance returns the database's planned updates: its weekly window,
@@ -297,10 +298,9 @@ type DatabaseService interface {
 	WaitForStatus(ctx context.Context, databaseID string, target DatabaseStatus) (*Database, error)
 	// WaitForUpgrade polls the database until the upgrade to version has
 	// ended, or ctx is done. Poll interval is 2 seconds. It returns the
-	// database once it runs on version. When the upgrade failed (the database
-	// is back on its old version), the database is gone, or it entered failed,
-	// it returns an error; for a failed upgrade that is an *UpgradeError
-	// carrying the API's own message.
+	// database once it runs on version. When the upgrade failed, the database
+	// is gone, or it entered failed, it returns an error; for a failed upgrade
+	// that is an *UpgradeError carrying the API's own message.
 	WaitForUpgrade(ctx context.Context, databaseID, version string) (*Database, error)
 	// WaitForUpdate polls the database's planned updates until the update
 	// updateID has ended, or ctx is done. Poll interval is 2 seconds. It
@@ -893,8 +893,10 @@ func (s *DatabaseServiceOp) WaitForStatus(ctx context.Context, databaseID string
 }
 
 // UpgradeError is returned by WaitForUpgrade when an upgrade to a newer major
-// version did not complete. The database is back on its old version and
-// running. Message is the API's own sentence, fit to show as is.
+// version did not complete. Usually the database is back on its old version,
+// unchanged; a Valkey database that already ran on the new version stays on
+// it with all its data, and Raff completes the upgrade. Message is the API's
+// own sentence and says which, fit to show as is.
 type UpgradeError struct {
 	DatabaseID string
 	Version    string
@@ -902,7 +904,7 @@ type UpgradeError struct {
 }
 
 func (e *UpgradeError) Error() string {
-	return fmt.Sprintf("upgrade to PostgreSQL %s did not complete: %s", e.Version, e.Message)
+	return fmt.Sprintf("upgrade to version %s did not complete: %s", e.Version, e.Message)
 }
 
 func (s *DatabaseServiceOp) WaitForUpgrade(ctx context.Context, databaseID, version string) (*Database, error) {

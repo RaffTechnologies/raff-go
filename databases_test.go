@@ -169,11 +169,46 @@ func TestDatabaseWaitForUpgradeFailed(t *testing.T) {
 	if !errors.As(err, &upErr) || upErr.Message != reason || upErr.Version != "19" {
 		t.Fatalf("error %v", err)
 	}
-	if err.Error() != "upgrade to PostgreSQL 19 did not complete: "+reason {
+	if err.Error() != "upgrade to version 19 did not complete: "+reason {
 		t.Errorf("error text %q", err.Error())
 	}
 	if db == nil || StringValue(db.EngineVersion) != "18" {
 		t.Errorf("database %+v", db)
+	}
+}
+
+// A Valkey upgrade runs in status resizing and ends like a PostgreSQL one:
+// done on the new version and running, or failed with the API's sentence.
+func TestDatabaseWaitForUpgradeValkey(t *testing.T) {
+	valkey := func(status, engineVersion, state, message string) string {
+		return `{"success":true,"database":{"database_id":"` + upgradeDBID + `","name":"cache","engine":"valkey","engine_version":"` + engineVersion +
+			`","status":"` + status + `","status_message":"","last_version_upgrade":{"from_version":"8","to_version":"9","state":"` + state +
+			`","message":"` + message + `","started_at":"2026-12-07T10:00:00Z","finished_at":""}}}`
+	}
+	srv, polls := upgradeServer(t,
+		valkey("resizing", "8", "backing_up", ""),
+		valkey("resizing", "9", "upgrading", ""),
+		valkey("resizing", "9", "done", ""),
+		valkey("running", "9", "done", ""),
+	)
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	db, err := client.Databases.WaitForUpgrade(ctx, upgradeDBID, "9")
+	if err != nil || StringValue(db.EngineVersion) != "9" || *polls != 4 {
+		t.Fatalf("wait: %v after %d polls", err, *polls)
+	}
+
+	const kept = "The upgrade to Valkey 9 did not complete every step. Your database stays on Valkey 9 with all its data."
+	srv, _ = upgradeServer(t,
+		valkey("resizing", "9", "upgrading", ""),
+		valkey("resizing", "9", "failed", kept),
+	)
+	client = NewFromToken("test", SetBaseURL(srv.URL))
+	_, err = client.Databases.WaitForUpgrade(ctx, upgradeDBID, "9")
+	var upErr *UpgradeError
+	if !errors.As(err, &upErr) || upErr.Message != kept {
+		t.Fatalf("error %v", err)
 	}
 }
 
