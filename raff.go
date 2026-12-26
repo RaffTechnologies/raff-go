@@ -49,6 +49,7 @@ type Client struct {
 	Projects        ProjectService
 	VMs             VMService
 	VPCs            VPCService
+	LoadBalancers   LoadBalancerService
 	IPs             IPService
 	SecurityGroups  SecurityGroupService
 	Tags            TagService
@@ -109,6 +110,7 @@ func New(httpClient *http.Client, apiKey string, opts ...ClientOpt) *Client {
 	c.Projects = &ProjectServiceOp{client: c}
 	c.VMs = &VMServiceOp{client: c}
 	c.VPCs = &VPCServiceOp{client: c}
+	c.LoadBalancers = &LoadBalancerServiceOp{client: c}
 	c.IPs = &IPServiceOp{client: c}
 	c.SecurityGroups = &SecurityGroupServiceOp{client: c}
 	c.Tags = &TagServiceOp{client: c}

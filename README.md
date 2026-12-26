@@ -118,6 +118,7 @@ public OpenAPI spec.
 | `client.BackupSchedules` | List, Get, Create, Update, Delete |
 | **Networking** | |
 | `client.VPCs` | List, Get, GetDetail, Create, Update, Delete, CIDRSuggestions |
+| `client.LoadBalancers` | List, Get, Create, Update, Delete, WaitForActive, WaitForDeleted |
 | `client.IPs` | List, Get, Reserve, Release, Change |
 | `client.SecurityGroups` | List, Templates, Get, Create, Update, Delete |
 | **Identity & access** | |

@@ -2452,6 +2452,81 @@ func (e K8SNodePoolStatus) Valid() bool {
 	}
 }
 
+// Defines values for LoadBalancerBillingType.
+const (
+	LoadBalancerBillingTypePayg         LoadBalancerBillingType = "payg"
+	LoadBalancerBillingTypeSubscription LoadBalancerBillingType = "subscription"
+)
+
+// Valid indicates whether the value is a known member of the LoadBalancerBillingType enum.
+func (e LoadBalancerBillingType) Valid() bool {
+	switch e {
+	case LoadBalancerBillingTypePayg:
+		return true
+	case LoadBalancerBillingTypeSubscription:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LoadBalancerHealthCheckType.
+const (
+	LoadBalancerHealthCheckTypeHTTP LoadBalancerHealthCheckType = "http"
+	LoadBalancerHealthCheckTypeTCP  LoadBalancerHealthCheckType = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the LoadBalancerHealthCheckType enum.
+func (e LoadBalancerHealthCheckType) Valid() bool {
+	switch e {
+	case LoadBalancerHealthCheckTypeHTTP:
+		return true
+	case LoadBalancerHealthCheckTypeTCP:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LoadBalancerListenerBalance.
+const (
+	LoadBalancerListenerBalanceLeastconn  LoadBalancerListenerBalance = "leastconn"
+	LoadBalancerListenerBalanceRoundrobin LoadBalancerListenerBalance = "roundrobin"
+)
+
+// Valid indicates whether the value is a known member of the LoadBalancerListenerBalance enum.
+func (e LoadBalancerListenerBalance) Valid() bool {
+	switch e {
+	case LoadBalancerListenerBalanceLeastconn:
+		return true
+	case LoadBalancerListenerBalanceRoundrobin:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LoadBalancerSize.
+const (
+	LoadBalancerSizeLarge  LoadBalancerSize = "large"
+	LoadBalancerSizeMedium LoadBalancerSize = "medium"
+	LoadBalancerSizeSmall  LoadBalancerSize = "small"
+)
+
+// Valid indicates whether the value is a known member of the LoadBalancerSize enum.
+func (e LoadBalancerSize) Valid() bool {
+	switch e {
+	case LoadBalancerSizeLarge:
+		return true
+	case LoadBalancerSizeMedium:
+		return true
+	case LoadBalancerSizeSmall:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MemberStatus.
 const (
 	MemberStatusActive    MemberStatus = "active"
@@ -5339,6 +5414,31 @@ type CreateK8SClusterRequest struct {
 // CreateK8SClusterRequestRegion defines model for CreateK8SClusterRequest.Region.
 type CreateK8SClusterRequestRegion string
 
+// CreateLoadBalancerRequest Send `vpc_id` or `new_vpc`, not both.
+type CreateLoadBalancerRequest struct {
+	// ConnectServers Servers outside the VPC join it while they run. Without it they are refused. With `new_vpc` they always join.
+	ConnectServers *bool `json:"connect_servers,omitempty"`
+
+	// HaEnabled Adds a backup gateway of the same size that takes over when the first one stops, for twice the price. Without it, the gateway restarts by itself and visitors wait until it is back.
+	HaEnabled *bool `json:"ha_enabled,omitempty"`
+
+	// Listeners The ports to open, each one once.
+	Listeners []LoadBalancerListener `json:"listeners"`
+	Name      string                 `json:"name"`
+
+	// NewVpc A VPC that is created with the load balancer, in the region where most of its servers are, among the regions that have load balancers. The VPC is yours like any other and stays when you delete the load balancer. Only when the load balancer never ran, deleting it also removes the VPC, unless a server is in it by then.
+	NewVpc *LoadBalancerNewVPC `json:"new_vpc,omitempty"`
+
+	// Size Left out, it is `small`. It can be changed later.
+	Size *LoadBalancerSize `json:"size,omitempty"`
+
+	// Targets The servers that get the traffic, picked one by one or by tag, not both.
+	Targets *LoadBalancerTargets `json:"targets,omitempty"`
+
+	// VpcID VPC of the servers.
+	VpcID *openapi_types.UUID `json:"vpc_id,omitempty"`
+}
+
 // CreateProjectRequest defines model for CreateProjectRequest.
 type CreateProjectRequest struct {
 	// DefaultRegion Default region for resources
@@ -7283,6 +7383,208 @@ type K8SVersion struct {
 	Version     *string `json:"version,omitempty"`
 }
 
+// LoadBalancer A load balancer. It takes visitors on one public address and shares them between the servers of a VPC.
+type LoadBalancer struct {
+	// AccountID Account this load balancer belongs to.
+	AccountID *openapi_types.UUID `json:"account_id,omitempty"`
+
+	// BillingType Billing type for this load balancer, as it was ordered. It can differ from how the account pays today.
+	BillingType LoadBalancerBillingType `json:"billing_type"`
+
+	// ConnectingServerIds Servers that are still joining the VPC. They get visitors once they are in.
+	ConnectingServerIds *[]openapi_types.UUID `json:"connecting_server_ids,omitempty"`
+
+	// Connections Connections open now.
+	Connections *int       `json:"connections,omitempty"`
+	CreatedAt   *time.Time `json:"created_at,omitempty"`
+
+	// GatewaysOnline How many gateways are up, of 1, or of 2 with `ha_enabled`.
+	GatewaysOnline *int `json:"gateways_online,omitempty"`
+
+	// HaEnabled Whether it has a backup gateway that takes over when the first one stops.
+	HaEnabled bool `json:"ha_enabled"`
+
+	// ID Load balancer identifier.
+	ID        openapi_types.UUID     `json:"id"`
+	Listeners []LoadBalancerListener `json:"listeners"`
+
+	// MaxConnections Connections it holds open at the same time, by its size. Above that, new visitors wait until one ends.
+	MaxConnections *int   `json:"max_connections,omitempty"`
+	Name           string `json:"name"`
+
+	// PricePerHour Hourly price in USD
+	PricePerHour *float64 `json:"price_per_hour,omitempty"`
+
+	// PricePerMonth Monthly price in USD
+	PricePerMonth *float64 `json:"price_per_month,omitempty"`
+
+	// ProjectID Project of the load balancer, the same as its VPC's.
+	ProjectID openapi_types.UUID `json:"project_id"`
+
+	// PublicIP Public IPv4 address. Empty until the load balancer has one.
+	PublicIP string `json:"public_ip"`
+
+	// Region Region, the same as the VPC's.
+	Region string `json:"region"`
+
+	// Size How big the gateways are, and so how many connections the load balancer holds open at once.
+	Size LoadBalancerSize `json:"size"`
+
+	// Status - `creating`: being built
+	// - `active`: running with your newest settings
+	// - `updating`: a change is on its way
+	// - `failed`: could not be created; delete it and create it again
+	// - `deleting`: being removed
+	Status string `json:"status"`
+
+	// StatusDetail Why the status is `failed`, or which server could not join the VPC. Empty otherwise.
+	StatusDetail *string `json:"status_detail,omitempty"`
+
+	// TargetStates One entry for each server on each port.
+	TargetStates *[]LoadBalancerTargetState `json:"target_states,omitempty"`
+
+	// Targets The servers that get the traffic, picked one by one or by tag, not both.
+	Targets   LoadBalancerTargets `json:"targets"`
+	UpdatedAt *time.Time          `json:"updated_at,omitempty"`
+
+	// VpcID VPC of the load balancer and its servers.
+	VpcID openapi_types.UUID `json:"vpc_id"`
+
+	// VpcName Name of the VPC.
+	VpcName *string `json:"vpc_name,omitempty"`
+}
+
+// LoadBalancerBillingType Billing type for this load balancer, as it was ordered. It can differ from how the account pays today.
+type LoadBalancerBillingType string
+
+// LoadBalancerHealthCheck How the load balancer sees that a server works. Left out, it opens a TCP connection to `target_port` every 2 seconds.
+type LoadBalancerHealthCheck struct {
+	// Fall Failed checks in a row until a server gets no new visitors.
+	Fall *int `json:"fall,omitempty"`
+
+	// IntervalS Seconds between two checks.
+	IntervalS *int `json:"interval_s,omitempty"`
+
+	// Path Path for an `http` check. Left out, it is `/`. Not allowed with `tcp`.
+	Path *string `json:"path,omitempty"`
+
+	// Rise Good checks in a row until it gets visitors again.
+	Rise *int `json:"rise,omitempty"`
+
+	// Type `tcp` opens a connection. `http` asks for `path` and expects an answer from 200 to 399.
+	Type *LoadBalancerHealthCheckType `json:"type,omitempty"`
+}
+
+// LoadBalancerHealthCheckType `tcp` opens a connection. `http` asks for `path` and expects an answer from 200 to 399.
+type LoadBalancerHealthCheckType string
+
+// LoadBalancerListener Sends one port of the load balancer to one port of every server. Traffic is passed on as TCP, so HTTPS stays encrypted up to your server, which holds the certificate.
+type LoadBalancerListener struct {
+	// AllowedCidrs IPv4 addresses or networks that may connect to this port. Empty means everyone.
+	AllowedCidrs *[]string `json:"allowed_cidrs,omitempty"`
+
+	// Balance `roundrobin` gives each server its turn. `leastconn` picks the server with the fewest open connections, for connections that stay open long.
+	Balance *LoadBalancerListenerBalance `json:"balance,omitempty"`
+
+	// HealthCheck How the load balancer sees that a server works. Left out, it opens a TCP connection to `target_port` every 2 seconds.
+	HealthCheck *LoadBalancerHealthCheck `json:"health_check,omitempty"`
+
+	// Port Port visitors connect to. 135, 139, 445, 5985 and 5986 are blocked on public addresses and refused.
+	Port int `json:"port"`
+
+	// ProxyProtocol Tells your server the visitor's own address (PROXY protocol v2). Turn it on in the server first, or it refuses every connection.
+	ProxyProtocol *bool `json:"proxy_protocol,omitempty"`
+
+	// TargetPort Port on your servers. Left out, it is the same as `port`.
+	TargetPort *int `json:"target_port,omitempty"`
+}
+
+// LoadBalancerListenerBalance `roundrobin` gives each server its turn. `leastconn` picks the server with the fewest open connections, for connections that stay open long.
+type LoadBalancerListenerBalance string
+
+// LoadBalancerNewVPC A VPC that is created with the load balancer, in the region where most of its servers are, among the regions that have load balancers. The VPC is yours like any other and stays when you delete the load balancer. Only when the load balancer never ran, deleting it also removes the VPC, unless a server is in it by then.
+type LoadBalancerNewVPC struct {
+	// Cidr Private IPv4 range, /16 to /28. Left out, a free one is picked.
+	Cidr *string `json:"cidr,omitempty"`
+
+	// Name Name of the VPC. No other VPC of the account may have it.
+	Name string `json:"name"`
+
+	// ProjectID Project of the VPC and the load balancer. Left out, it is the project of your key, or your default project.
+	ProjectID *openapi_types.UUID `json:"project_id,omitempty"`
+}
+
+// LoadBalancerPricing The price of one load balancer size, with or without a backup gateway. It includes the gateways and the public IPv4 address.
+type LoadBalancerPricing struct {
+	// HaEnabled Whether this price includes a backup gateway.
+	HaEnabled bool `json:"ha_enabled"`
+
+	// ID Plan ID. You order by `size` and `ha_enabled`, not by this ID.
+	ID int `json:"id"`
+
+	// MaxConnections Connections it holds open at the same time. Above that, new visitors wait until one ends.
+	MaxConnections int `json:"max_connections"`
+
+	// MemoryMb Memory of each gateway in MB
+	MemoryMb *int `json:"memory_mb,omitempty"`
+
+	// MonthlyPrice Monthly price in USD
+	MonthlyPrice float64 `json:"monthly_price"`
+
+	// PricePerHour Hourly price in USD
+	PricePerHour float64 `json:"price_per_hour"`
+
+	// Regions Regions where you can create a load balancer
+	Regions []string `json:"regions"`
+
+	// Size How big the gateways are, and so how many connections the load balancer holds open at once.
+	Size LoadBalancerSize `json:"size"`
+
+	// TwentyFourMonthPrice 24-month commitment price in USD
+	TwentyFourMonthPrice *float64 `json:"twenty_four_month_price,omitempty"`
+
+	// Vcpus vCPUs of each gateway
+	Vcpus *int `json:"vcpus,omitempty"`
+
+	// YearlyPrice Yearly commitment price in USD
+	YearlyPrice *float64 `json:"yearly_price,omitempty"`
+}
+
+// LoadBalancerSize How big the gateways are, and so how many connections the load balancer holds open at once.
+type LoadBalancerSize string
+
+// LoadBalancerTargetState defines model for LoadBalancerTargetState.
+type LoadBalancerTargetState struct {
+	// Address Private address of the server in the VPC.
+	Address *string `json:"address,omitempty"`
+	Name    *string `json:"name,omitempty"`
+
+	// Port The load balancer's port this state is for.
+	Port *int `json:"port,omitempty"`
+
+	// Reason Why a server is `down`, in words. Empty in every other state.
+	Reason   *string             `json:"reason,omitempty"`
+	ServerID *openapi_types.UUID `json:"server_id,omitempty"`
+
+	// State - `up`: gets traffic
+	// - `down`: failed its checks and gets no new visitors
+	// - `unchecked`: gets traffic, not checked yet
+	// - `unknown`: no report yet
+	State *string `json:"state,omitempty"`
+}
+
+// LoadBalancerTargets The servers that get the traffic, picked one by one or by tag, not both.
+type LoadBalancerTargets struct {
+	// ServerIds Servers in the load balancer's VPC.
+	ServerIds *[]openapi_types.UUID `json:"server_ids,omitempty"`
+
+	// StandbyRegion Servers of this region get visitors only while no server of another region answers, and then all of them in turn. Left out, every server gets its turn.
+	StandbyRegion *string `json:"standby_region,omitempty"`
+
+	// TagID Every server with this tag in the load balancer's VPC, also one tagged later. Empty in an answer when servers are picked one by one.
+	TagID *string `json:"tag_id,omitempty"`
+}
+
 // Member defines model for Member.
 type Member struct {
 	AcceptedAt *time.Time          `json:"accepted_at,omitempty"`
@@ -8151,6 +8453,25 @@ type UpdateK8SNodePoolRequest struct {
 	Taints           *string `json:"taints,omitempty"`
 }
 
+// UpdateLoadBalancerRequest defines model for UpdateLoadBalancerRequest.
+type UpdateLoadBalancerRequest struct {
+	// ConnectServers Servers in `targets` that are outside the VPC join it while they run. Without it they are refused.
+	ConnectServers *bool `json:"connect_servers,omitempty"`
+
+	// HaEnabled Adds or removes the backup gateway. Left out, it stays as it is.
+	HaEnabled *bool `json:"ha_enabled,omitempty"`
+
+	// Listeners Replaces every port. Left out, they stay as they are.
+	Listeners *[]LoadBalancerListener `json:"listeners,omitempty"`
+	Name      *string                 `json:"name,omitempty"`
+
+	// Size The new size. Left out, it stays as it is.
+	Size *LoadBalancerSize `json:"size,omitempty"`
+
+	// Targets The servers that get the traffic, picked one by one or by tag, not both.
+	Targets *LoadBalancerTargets `json:"targets,omitempty"`
+}
+
 // UpdateMemberRequest At least one field is required.
 type UpdateMemberRequest struct {
 	RoleID *openapi_types.UUID `json:"role_id,omitempty"`
@@ -8741,6 +9062,9 @@ type K8SClusterIDPath = string
 
 // K8SPoolIDPath defines model for K8sPoolIDPath.
 type K8SPoolIDPath = openapi_types.UUID
+
+// LoadBalancerIDPath defines model for LoadBalancerIDPath.
+type LoadBalancerIDPath = openapi_types.UUID
 
 // NICIDPath defines model for NICIDPath.
 type NICIDPath = int
@@ -9425,6 +9749,12 @@ type ListK8SClusterUpgradesParams struct {
 type ListK8SClusterVolumesParams struct {
 	// XProjectID Project ID. Required for all mutating operations (create, delete, power actions, resize).
 	XProjectID ProjectIDHeader `json:"X-Project-ID"`
+}
+
+// ListLoadBalancersParams defines parameters for ListLoadBalancers.
+type ListLoadBalancersParams struct {
+	// VpcID Only the load balancers of this VPC.
+	VpcID *openapi_types.UUID `form:"vpc_id,omitempty" json:"vpc_id,omitempty"`
 }
 
 // ListMembersParams defines parameters for ListMembers.
@@ -10116,6 +10446,12 @@ type ScaleK8SNodePoolJSONRequestBody ScaleK8SNodePoolJSONBody
 
 // UpgradeK8SClusterVersionJSONRequestBody defines body for UpgradeK8SClusterVersion for application/json ContentType.
 type UpgradeK8SClusterVersionJSONRequestBody UpgradeK8SClusterVersionJSONBody
+
+// CreateLoadBalancerJSONRequestBody defines body for CreateLoadBalancer for application/json ContentType.
+type CreateLoadBalancerJSONRequestBody = CreateLoadBalancerRequest
+
+// UpdateLoadBalancerJSONRequestBody defines body for UpdateLoadBalancer for application/json ContentType.
+type UpdateLoadBalancerJSONRequestBody = UpdateLoadBalancerRequest
 
 // AddMemberJSONRequestBody defines body for AddMember for application/json ContentType.
 type AddMemberJSONRequestBody = AddMemberRequest
@@ -10954,6 +11290,25 @@ type ClientInterface interface {
 	// ListK8SVersions request
 	ListK8SVersions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListLoadBalancers request
+	ListLoadBalancers(ctx context.Context, params *ListLoadBalancersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateLoadBalancerWithBody request with any body
+	CreateLoadBalancerWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateLoadBalancer(ctx context.Context, body CreateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteLoadBalancer request
+	DeleteLoadBalancer(ctx context.Context, id LoadBalancerIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetLoadBalancer request
+	GetLoadBalancer(ctx context.Context, id LoadBalancerIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateLoadBalancerWithBody request with any body
+	UpdateLoadBalancerWithBody(ctx context.Context, id LoadBalancerIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UpdateLoadBalancer(ctx context.Context, id LoadBalancerIDPath, body UpdateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListMembers request
 	ListMembers(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -11050,6 +11405,9 @@ type ClientInterface interface {
 
 	// ListKubernetesPricing request
 	ListKubernetesPricing(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListLoadBalancerPricing request
+	ListLoadBalancerPricing(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListSnapshotPricing request
 	ListSnapshotPricing(ctx context.Context, params *ListSnapshotPricingParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -14132,6 +14490,90 @@ func (c *Client) ListK8SVersions(ctx context.Context, reqEditors ...RequestEdito
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListLoadBalancers(ctx context.Context, params *ListLoadBalancersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListLoadBalancersRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateLoadBalancerWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateLoadBalancerRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateLoadBalancer(ctx context.Context, body CreateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateLoadBalancerRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteLoadBalancer(ctx context.Context, id LoadBalancerIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteLoadBalancerRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetLoadBalancer(ctx context.Context, id LoadBalancerIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLoadBalancerRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateLoadBalancerWithBody(ctx context.Context, id LoadBalancerIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateLoadBalancerRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateLoadBalancer(ctx context.Context, id LoadBalancerIDPath, body UpdateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateLoadBalancerRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListMembers(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListMembersRequest(c.Server, params)
 	if err != nil {
@@ -14542,6 +14984,18 @@ func (c *Client) ListIPPricing(ctx context.Context, reqEditors ...RequestEditorF
 
 func (c *Client) ListKubernetesPricing(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListKubernetesPricingRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListLoadBalancerPricing(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListLoadBalancerPricingRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -24220,6 +24674,210 @@ func NewListK8SVersionsRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListLoadBalancersRequest generates requests for ListLoadBalancers
+func NewListLoadBalancersRequest(server string, params *ListLoadBalancersParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/load-balancers")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.VpcID != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "vpc_id", *params.VpcID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateLoadBalancerRequest calls the generic CreateLoadBalancer builder with application/json body
+func NewCreateLoadBalancerRequest(server string, body CreateLoadBalancerJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateLoadBalancerRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateLoadBalancerRequestWithBody generates requests for CreateLoadBalancer with any type of body
+func NewCreateLoadBalancerRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/load-balancers")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteLoadBalancerRequest generates requests for DeleteLoadBalancer
+func NewDeleteLoadBalancerRequest(server string, id LoadBalancerIDPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/load-balancers/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetLoadBalancerRequest generates requests for GetLoadBalancer
+func NewGetLoadBalancerRequest(server string, id LoadBalancerIDPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/load-balancers/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateLoadBalancerRequest calls the generic UpdateLoadBalancer builder with application/json body
+func NewUpdateLoadBalancerRequest(server string, id LoadBalancerIDPath, body UpdateLoadBalancerJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateLoadBalancerRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewUpdateLoadBalancerRequestWithBody generates requests for UpdateLoadBalancer with any type of body
+func NewUpdateLoadBalancerRequestWithBody(server string, id LoadBalancerIDPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/load-balancers/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PATCH", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListMembersRequest generates requests for ListMembers
 func NewListMembersRequest(server string, params *ListMembersParams) (*http.Request, error) {
 	var err error
@@ -25367,6 +26025,33 @@ func NewListKubernetesPricingRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/public/pricing/kubernetes")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListLoadBalancerPricingRequest generates requests for ListLoadBalancerPricing
+func NewListLoadBalancerPricingRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/public/pricing/load-balancers")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -30496,6 +31181,25 @@ type ClientWithResponsesInterface interface {
 	// ListK8SVersionsWithResponse request
 	ListK8SVersionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListK8SVersionsResponse, error)
 
+	// ListLoadBalancersWithResponse request
+	ListLoadBalancersWithResponse(ctx context.Context, params *ListLoadBalancersParams, reqEditors ...RequestEditorFn) (*ListLoadBalancersResponse, error)
+
+	// CreateLoadBalancerWithBodyWithResponse request with any body
+	CreateLoadBalancerWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateLoadBalancerResponse, error)
+
+	CreateLoadBalancerWithResponse(ctx context.Context, body CreateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateLoadBalancerResponse, error)
+
+	// DeleteLoadBalancerWithResponse request
+	DeleteLoadBalancerWithResponse(ctx context.Context, id LoadBalancerIDPath, reqEditors ...RequestEditorFn) (*DeleteLoadBalancerResponse, error)
+
+	// GetLoadBalancerWithResponse request
+	GetLoadBalancerWithResponse(ctx context.Context, id LoadBalancerIDPath, reqEditors ...RequestEditorFn) (*GetLoadBalancerResponse, error)
+
+	// UpdateLoadBalancerWithBodyWithResponse request with any body
+	UpdateLoadBalancerWithBodyWithResponse(ctx context.Context, id LoadBalancerIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateLoadBalancerResponse, error)
+
+	UpdateLoadBalancerWithResponse(ctx context.Context, id LoadBalancerIDPath, body UpdateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateLoadBalancerResponse, error)
+
 	// ListMembersWithResponse request
 	ListMembersWithResponse(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*ListMembersResponse, error)
 
@@ -30592,6 +31296,9 @@ type ClientWithResponsesInterface interface {
 
 	// ListKubernetesPricingWithResponse request
 	ListKubernetesPricingWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListKubernetesPricingResponse, error)
+
+	// ListLoadBalancerPricingWithResponse request
+	ListLoadBalancerPricingWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListLoadBalancerPricingResponse, error)
 
 	// ListSnapshotPricingWithResponse request
 	ListSnapshotPricingWithResponse(ctx context.Context, params *ListSnapshotPricingParams, reqEditors ...RequestEditorFn) (*ListSnapshotPricingResponse, error)
@@ -35976,6 +36683,140 @@ func (r ListK8SVersionsResponse) StatusCode() int {
 	return 0
 }
 
+type ListLoadBalancersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		LoadBalancers []LoadBalancer `json:"load_balancers"`
+	}
+	JSON401 *Unauthorized
+	JSON403 *Error
+	JSON404 *NotFound
+}
+
+// Status returns HTTPResponse.Status
+func (r ListLoadBalancersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListLoadBalancersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type CreateLoadBalancerResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *LoadBalancer
+	JSON400      *Error
+	JSON401      *Unauthorized
+	JSON402      *InsufficientBalance
+	JSON403      *BillingValidationFailed
+	JSON404      *NotFound
+	JSON412      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateLoadBalancerResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateLoadBalancerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DeleteLoadBalancerResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *struct {
+		Status *string `json:"status,omitempty"`
+	}
+	JSON401 *Unauthorized
+	JSON403 *Error
+	JSON404 *NotFound
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteLoadBalancerResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteLoadBalancerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetLoadBalancerResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *LoadBalancer
+	JSON401      *Unauthorized
+	JSON404      *NotFound
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLoadBalancerResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLoadBalancerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UpdateLoadBalancerResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *LoadBalancer
+	JSON400      *Error
+	JSON401      *Unauthorized
+	JSON402      *Error
+	JSON403      *Error
+	JSON404      *NotFound
+	JSON412      *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateLoadBalancerResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateLoadBalancerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ListMembersResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -36684,6 +37525,35 @@ func (r ListKubernetesPricingResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ListKubernetesPricingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListLoadBalancerPricingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Plans *[]LoadBalancerPricing `json:"plans,omitempty"`
+
+		// Pricing The price of one load balancer size, with or without a backup gateway. It includes the gateways and the public IPv4 address.
+		Pricing *LoadBalancerPricing `json:"pricing,omitempty"`
+		Success *bool                `json:"success,omitempty"`
+	}
+	JSON404 *NotFound
+}
+
+// Status returns HTTPResponse.Status
+func (r ListLoadBalancerPricingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListLoadBalancerPricingResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -40957,6 +41827,67 @@ func (c *ClientWithResponses) ListK8SVersionsWithResponse(ctx context.Context, r
 	return ParseListK8SVersionsResponse(rsp)
 }
 
+// ListLoadBalancersWithResponse request returning *ListLoadBalancersResponse
+func (c *ClientWithResponses) ListLoadBalancersWithResponse(ctx context.Context, params *ListLoadBalancersParams, reqEditors ...RequestEditorFn) (*ListLoadBalancersResponse, error) {
+	rsp, err := c.ListLoadBalancers(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListLoadBalancersResponse(rsp)
+}
+
+// CreateLoadBalancerWithBodyWithResponse request with arbitrary body returning *CreateLoadBalancerResponse
+func (c *ClientWithResponses) CreateLoadBalancerWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateLoadBalancerResponse, error) {
+	rsp, err := c.CreateLoadBalancerWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateLoadBalancerResponse(rsp)
+}
+
+func (c *ClientWithResponses) CreateLoadBalancerWithResponse(ctx context.Context, body CreateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateLoadBalancerResponse, error) {
+	rsp, err := c.CreateLoadBalancer(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateLoadBalancerResponse(rsp)
+}
+
+// DeleteLoadBalancerWithResponse request returning *DeleteLoadBalancerResponse
+func (c *ClientWithResponses) DeleteLoadBalancerWithResponse(ctx context.Context, id LoadBalancerIDPath, reqEditors ...RequestEditorFn) (*DeleteLoadBalancerResponse, error) {
+	rsp, err := c.DeleteLoadBalancer(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteLoadBalancerResponse(rsp)
+}
+
+// GetLoadBalancerWithResponse request returning *GetLoadBalancerResponse
+func (c *ClientWithResponses) GetLoadBalancerWithResponse(ctx context.Context, id LoadBalancerIDPath, reqEditors ...RequestEditorFn) (*GetLoadBalancerResponse, error) {
+	rsp, err := c.GetLoadBalancer(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLoadBalancerResponse(rsp)
+}
+
+// UpdateLoadBalancerWithBodyWithResponse request with arbitrary body returning *UpdateLoadBalancerResponse
+func (c *ClientWithResponses) UpdateLoadBalancerWithBodyWithResponse(ctx context.Context, id LoadBalancerIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateLoadBalancerResponse, error) {
+	rsp, err := c.UpdateLoadBalancerWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateLoadBalancerResponse(rsp)
+}
+
+func (c *ClientWithResponses) UpdateLoadBalancerWithResponse(ctx context.Context, id LoadBalancerIDPath, body UpdateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateLoadBalancerResponse, error) {
+	rsp, err := c.UpdateLoadBalancer(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateLoadBalancerResponse(rsp)
+}
+
 // ListMembersWithResponse request returning *ListMembersResponse
 func (c *ClientWithResponses) ListMembersWithResponse(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*ListMembersResponse, error) {
 	rsp, err := c.ListMembers(ctx, params, reqEditors...)
@@ -41262,6 +42193,15 @@ func (c *ClientWithResponses) ListKubernetesPricingWithResponse(ctx context.Cont
 		return nil, err
 	}
 	return ParseListKubernetesPricingResponse(rsp)
+}
+
+// ListLoadBalancerPricingWithResponse request returning *ListLoadBalancerPricingResponse
+func (c *ClientWithResponses) ListLoadBalancerPricingWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListLoadBalancerPricingResponse, error) {
+	rsp, err := c.ListLoadBalancerPricing(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListLoadBalancerPricingResponse(rsp)
 }
 
 // ListSnapshotPricingWithResponse request returning *ListSnapshotPricingResponse
@@ -50108,6 +51048,280 @@ func ParseListK8SVersionsResponse(rsp *http.Response) (*ListK8SVersionsResponse,
 	return response, nil
 }
 
+// ParseListLoadBalancersResponse parses an HTTP response from a ListLoadBalancersWithResponse call
+func ParseListLoadBalancersResponse(rsp *http.Response) (*ListLoadBalancersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListLoadBalancersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			LoadBalancers []LoadBalancer `json:"load_balancers"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateLoadBalancerResponse parses an HTTP response from a CreateLoadBalancerWithResponse call
+func ParseCreateLoadBalancerResponse(rsp *http.Response) (*CreateLoadBalancerResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateLoadBalancerResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest LoadBalancer
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest InsufficientBalance
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest BillingValidationFailed
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteLoadBalancerResponse parses an HTTP response from a DeleteLoadBalancerWithResponse call
+func ParseDeleteLoadBalancerResponse(rsp *http.Response) (*DeleteLoadBalancerResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteLoadBalancerResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest struct {
+			Status *string `json:"status,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetLoadBalancerResponse parses an HTTP response from a GetLoadBalancerWithResponse call
+func ParseGetLoadBalancerResponse(rsp *http.Response) (*GetLoadBalancerResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLoadBalancerResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LoadBalancer
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateLoadBalancerResponse parses an HTTP response from a UpdateLoadBalancerWithResponse call
+func ParseUpdateLoadBalancerResponse(rsp *http.Response) (*UpdateLoadBalancerResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateLoadBalancerResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LoadBalancer
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 412:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON412 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListMembersResponse parses an HTTP response from a ListMembersWithResponse call
 func ParseListMembersResponse(rsp *http.Response) (*ListMembersResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -51122,6 +52336,45 @@ func ParseListKubernetesPricingResponse(rsp *http.Response) (*ListKubernetesPric
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListLoadBalancerPricingResponse parses an HTTP response from a ListLoadBalancerPricingWithResponse call
+func ParseListLoadBalancerPricingResponse(rsp *http.Response) (*ListLoadBalancerPricingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListLoadBalancerPricingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Plans *[]LoadBalancerPricing `json:"plans,omitempty"`
+
+			// Pricing The price of one load balancer size, with or without a backup gateway. It includes the gateways and the public IPv4 address.
+			Pricing *LoadBalancerPricing `json:"pricing,omitempty"`
+			Success *bool                `json:"success,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 

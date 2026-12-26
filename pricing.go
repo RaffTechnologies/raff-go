@@ -16,6 +16,9 @@ type StoragePricing = spec.StoragePricing
 // IPPricing groups IP pricing by family (ipv4, ipv6).
 type IPPricing = spec.IPPricing
 
+// LoadBalancerPricing is the price of one load balancer size, with or without a backup gateway.
+type LoadBalancerPricing = spec.LoadBalancerPricing
+
 // VMPricingListOptions filters VM pricing by region / type.
 type VMPricingListOptions = spec.ListVMPricingParams
 
@@ -37,6 +40,8 @@ type PricingService interface {
 	ListBackup(ctx context.Context, opts *BackupPricingListOptions) (*StoragePricing, *Response, error)
 	ListSnapshot(ctx context.Context, opts *SnapshotPricingListOptions) (*StoragePricing, *Response, error)
 	ListIP(ctx context.Context) (*IPPricing, *Response, error)
+	// ListLoadBalancer answers every size with and without a backup gateway, the cheapest first.
+	ListLoadBalancer(ctx context.Context) ([]LoadBalancerPricing, *Response, error)
 }
 
 // PricingServiceOp implements PricingService.
@@ -103,4 +108,15 @@ func (s *PricingServiceOp) ListIP(ctx context.Context) (*IPPricing, *Response, e
 		return nil, responseFrom(resp.HTTPResponse, 0), errorFromResponse(resp.StatusCode(), resp.Body)
 	}
 	return resp.JSON200.Pricing, responseFrom(resp.HTTPResponse, 0), nil
+}
+
+func (s *PricingServiceOp) ListLoadBalancer(ctx context.Context) ([]LoadBalancerPricing, *Response, error) {
+	resp, err := s.client.spec.ListLoadBalancerPricingWithResponse(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if resp.JSON200 == nil || resp.JSON200.Plans == nil {
+		return nil, responseFrom(resp.HTTPResponse, 0), errorFromResponse(resp.StatusCode(), resp.Body)
+	}
+	return *resp.JSON200.Plans, responseFrom(resp.HTTPResponse, 0), nil
 }
