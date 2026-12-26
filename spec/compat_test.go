@@ -2,24 +2,18 @@ package spec
 
 import "testing"
 
-// The deprecated VM list status names keep their type and value, so code
-// written against the old names compiles and sends the same filter.
-func TestListVMsParamsStatusDeprecatedNames(t *testing.T) {
-	cases := []struct {
-		got  ListVMsParamsStatus
-		want string
-	}{
-		{ListVMsParamsStatusActive, "active"},
-		{ListVMsParamsStatusBooting, "booting"},
-		{ListVMsParamsStatusFailure, "failure"},
-		{ListVMsParamsStatusFinalizing, "finalizing"},
-		{ListVMsParamsStatusInitiating, "initiating"},
-		{ListVMsParamsStatusPassive, "passive"},
-		{ListVMsParamsStatusProvisioning, "provisioning"},
-	}
-	for _, c := range cases {
-		if string(c.got) != c.want || !c.got.Valid() {
-			t.Errorf("got %q, want %q", c.got, c.want)
+// The names published up to raff-go v0.9.1 keep their type and value, so code
+// written against them compiles and sends the same value.
+func TestPublishedNames(t *testing.T) {
+	var status ListVMsParamsStatus = Booting
+	var role CreateDatabaseUserRequestRole = Readonly
+	var backup DatabaseBackupBackupType = OnDemand
+	for got, want := range map[string]string{string(status): "booting", string(role): "readonly", string(backup): "on_demand"} {
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
 		}
+	}
+	if !status.Valid() || !role.Valid() || !backup.Valid() {
+		t.Error("a published name is not a valid value of its type")
 	}
 }

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/rafftechnologies/raff-go/spec"
 )
 
@@ -114,6 +116,9 @@ const (
 // RestoreDatabaseRequest is the request body for a restore.
 type RestoreDatabaseRequest = spec.RestoreDatabaseJSONRequestBody
 
+// CloneDatabaseRequest is the request body for cloning a database.
+type CloneDatabaseRequest = spec.CloneDatabaseJSONRequestBody
+
 // DatabaseConnection holds the connection details of a database.
 type DatabaseConnection = spec.DatabaseConnection
 
@@ -137,8 +142,8 @@ type DatabaseUserRole = spec.CreateDatabaseUserRequestRole
 
 // Database user roles.
 const (
-	DatabaseUserReadOnly  = spec.Readonly
-	DatabaseUserReadWrite = spec.Readwrite
+	DatabaseUserReadOnly  = spec.CreateDatabaseUserRequestRoleReadonly
+	DatabaseUserReadWrite = spec.CreateDatabaseUserRequestRoleReadwrite
 )
 
 // DatabaseQueryRequest is the request body for running a query.
@@ -177,18 +182,56 @@ type DatabaseBackupType = spec.DatabaseBackupBackupType
 
 // Database backup kinds.
 const (
-	DatabaseBackupBase          = spec.Base
-	DatabaseBackupOnDemand      = spec.OnDemand
-	DatabaseBackupBeforeUpgrade = spec.BeforeUpgrade
-	DatabaseBackupAfterUpgrade  = spec.AfterUpgrade
+	DatabaseBackupBase          = spec.DatabaseBackupBackupTypeBase
+	DatabaseBackupOnDemand      = spec.DatabaseBackupBackupTypeOnDemand
+	DatabaseBackupBeforeUpgrade = spec.DatabaseBackupBackupTypeBeforeUpgrade
+	DatabaseBackupAfterUpgrade  = spec.DatabaseBackupBackupTypeAfterUpgrade
 )
 
-// DatabasePlans bundles database plans with HA, replica and storage pricing.
+// DatabaseBackupRetentionPricing is the price of keeping backups longer.
+type DatabaseBackupRetentionPricing = spec.DatabaseBackupRetentionPricing
+
+// DatabaseBackupExport is a downloadable backup or dump, kept for 24 hours.
+type DatabaseBackupExport = spec.DatabaseBackupExport
+
+// DatabaseBackupExportStatus is where a backup export stands.
+type DatabaseBackupExportStatus = spec.DatabaseBackupExportStatus
+
+// Backup export statuses.
+const (
+	DatabaseBackupExportPending   = spec.DatabaseBackupExportStatusPending
+	DatabaseBackupExportRunning   = spec.DatabaseBackupExportStatusRunning
+	DatabaseBackupExportCompleted = spec.DatabaseBackupExportStatusCompleted
+	DatabaseBackupExportFailed    = spec.DatabaseBackupExportStatusFailed
+	DatabaseBackupExportExpired   = spec.DatabaseBackupExportStatusExpired
+)
+
+// DatabaseBackupDownload is a backup export with its signed download address.
+// URL is empty while the export is not ready; an address works for 15 minutes.
+type DatabaseBackupDownload struct {
+	Export    *DatabaseBackupExport
+	URL       string
+	ExpiresAt string // RFC 3339, empty without URL
+}
+
+// DatabaseExtensionCatalogItem is a PostgreSQL extension Raff supports, with
+// the version each PostgreSQL major ships.
+type DatabaseExtensionCatalogItem = spec.DatabaseExtensionCatalogItem
+
+// DatabaseExtensionCatalog lists the supported PostgreSQL extensions.
+type DatabaseExtensionCatalog struct {
+	Majors     []string
+	Extensions []DatabaseExtensionCatalogItem
+}
+
+// DatabasePlans bundles database plans with HA, replica, storage and backup
+// retention pricing.
 type DatabasePlans struct {
-	Plans          []DatabasePricingPlan
-	HAPricing      []spec.DatabaseHAPricing
-	ReplicaPricing []spec.DatabaseReplicaPricing
-	StoragePricing []spec.DatabaseStoragePricing
+	Plans                  []DatabasePricingPlan
+	HAPricing              []spec.DatabaseHAPricing
+	ReplicaPricing         []spec.DatabaseReplicaPricing
+	StoragePricing         []spec.DatabaseStoragePricing
+	BackupRetentionPricing []DatabaseBackupRetentionPricing
 }
 
 // DatabaseMetricsHistory is a metrics time series.
@@ -226,6 +269,13 @@ type DatabaseService interface {
 	Get(ctx context.Context, databaseID string) (*Database, *Response, error)
 	Create(ctx context.Context, req *CreateDatabaseRequest) (*Database, *Response, error)
 	Rename(ctx context.Context, databaseID, name string) (*Database, *Response, error)
+	// Clone makes a temporary copy that deletes itself, after 24 hours unless
+	// the request says otherwise. Accounts on monthly billing pay for a clone
+	// in the dashboard and are refused here with 402.
+	Clone(ctx context.Context, databaseID string, req *CloneDatabaseRequest) (*Database, *Response, error)
+	// SetExpiry moves the time a clone deletes itself, at most 30 days ahead.
+	// With at nil the clone stays for good and gets nightly backups.
+	SetExpiry(ctx context.Context, databaseID string, at *time.Time) (*Database, *Response, error)
 	Delete(ctx context.Context, databaseID string) (*Response, error)
 	Scale(ctx context.Context, databaseID string, req *ScaleDatabaseRequest) (*Database, *Response, error)
 	// Resume wakes a free-tier database paused for idleness.
@@ -283,11 +333,23 @@ type DatabaseService interface {
 
 	ListExtensions(ctx context.Context, databaseID string) ([]DatabaseExtension, *Response, error)
 	SetExtension(ctx context.Context, databaseID, name string, enabled bool) (*Response, error)
+	// ListExtensionCatalog returns every PostgreSQL extension Raff supports.
+	ListExtensionCatalog(ctx context.Context) (*DatabaseExtensionCatalog, *Response, error)
 	ListParameters(ctx context.Context, databaseID string) ([]DatabaseParameter, *Response, error)
 	ListConsumers(ctx context.Context, databaseID string) ([]DatabaseConsumer, *Response, error)
 
 	ListBackups(ctx context.Context, databaseID string) ([]DatabaseBackup, *Response, error)
 	CreateBackup(ctx context.Context, databaseID string) (*DatabaseBackup, *Response, error)
+	// ListBackupExports returns the exports of the last 24 hours.
+	ListBackupExports(ctx context.Context, databaseID string) ([]DatabaseBackupExport, *Response, error)
+	// CreateBackupExport starts a downloadable export, one at a time per
+	// database. backupID is needed for ClickHouse, optional for Valkey (""
+	// takes the newest backup) and not used by PostgreSQL and MySQL. A Valkey
+	// export is ready at once; for the others call BackupExportDownload once
+	// the export is completed. Kafka is refused.
+	CreateBackupExport(ctx context.Context, databaseID, backupID string) (*DatabaseBackupDownload, *Response, error)
+	// BackupExportDownload returns a new address for a completed export.
+	BackupExportDownload(ctx context.Context, databaseID, exportID string) (*DatabaseBackupDownload, *Response, error)
 	// Restore starts a restore and returns the new database's short id (empty
 	// for an in-place restore).
 	Restore(ctx context.Context, databaseID string, req *RestoreDatabaseRequest) (string, *Response, error)
@@ -383,10 +445,11 @@ func (s *DatabaseServiceOp) ListPlans(ctx context.Context, engine DatabaseEngine
 		return nil, responseFrom(resp.HTTPResponse, 0), errorFromResponse(resp.StatusCode(), resp.Body)
 	}
 	return &DatabasePlans{
-		Plans:          deref(resp.JSON200.Plans),
-		HAPricing:      deref(resp.JSON200.HaPricing),
-		ReplicaPricing: deref(resp.JSON200.ReplicaPricing),
-		StoragePricing: deref(resp.JSON200.StoragePricing),
+		Plans:                  deref(resp.JSON200.Plans),
+		HAPricing:              deref(resp.JSON200.HaPricing),
+		ReplicaPricing:         deref(resp.JSON200.ReplicaPricing),
+		StoragePricing:         deref(resp.JSON200.StoragePricing),
+		BackupRetentionPricing: deref(resp.JSON200.BackupRetentionPricing),
 	}, responseFrom(resp.HTTPResponse, 0), nil
 }
 
@@ -439,7 +502,38 @@ func (s *DatabaseServiceOp) Create(ctx context.Context, req *CreateDatabaseReque
 }
 
 func (s *DatabaseServiceOp) Rename(ctx context.Context, databaseID, name string) (*Database, *Response, error) {
-	resp, err := s.client.spec.UpdateDatabaseWithResponse(ctx, databaseID, spec.UpdateDatabaseJSONRequestBody{Name: name})
+	resp, err := s.client.spec.UpdateDatabaseWithResponse(ctx, databaseID, spec.UpdateDatabaseJSONRequestBody{Name: &name})
+	if err != nil {
+		return nil, nil, err
+	}
+	var d *Database
+	if resp.JSON200 != nil {
+		d = resp.JSON200.Database
+	}
+	return databaseResult(d, resp.StatusCode(), responseFrom(resp.HTTPResponse, 0), resp.Body)
+}
+
+func (s *DatabaseServiceOp) Clone(ctx context.Context, databaseID string, req *CloneDatabaseRequest) (*Database, *Response, error) {
+	if req == nil {
+		req = &CloneDatabaseRequest{}
+	}
+	resp, err := s.client.spec.CloneDatabaseWithResponse(ctx, databaseID, *req)
+	if err != nil {
+		return nil, nil, err
+	}
+	var d *Database
+	if resp.JSON201 != nil {
+		d = resp.JSON201.Database
+	}
+	return databaseResult(d, resp.StatusCode(), responseFrom(resp.HTTPResponse, 0), resp.Body)
+}
+
+func (s *DatabaseServiceOp) SetExpiry(ctx context.Context, databaseID string, at *time.Time) (*Database, *Response, error) {
+	req := spec.UpdateDatabaseJSONRequestBody{ExpiresAt: at}
+	if at == nil {
+		req.ClearExpiry = Bool(true)
+	}
+	resp, err := s.client.spec.UpdateDatabaseWithResponse(ctx, databaseID, req)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -808,6 +902,20 @@ func (s *DatabaseServiceOp) SetExtension(ctx context.Context, databaseID, name s
 	return statusOnly(resp.StatusCode(), responseFrom(resp.HTTPResponse, 0), resp.Body)
 }
 
+func (s *DatabaseServiceOp) ListExtensionCatalog(ctx context.Context) (*DatabaseExtensionCatalog, *Response, error) {
+	resp, err := s.client.spec.ListDatabaseExtensionCatalogWithResponse(ctx, &spec.ListDatabaseExtensionCatalogParams{})
+	if err != nil {
+		return nil, nil, err
+	}
+	if resp.JSON200 == nil {
+		return nil, responseFrom(resp.HTTPResponse, 0), errorFromResponse(resp.StatusCode(), resp.Body)
+	}
+	return &DatabaseExtensionCatalog{
+		Majors:     deref(resp.JSON200.Majors),
+		Extensions: deref(resp.JSON200.Extensions),
+	}, responseFrom(resp.HTTPResponse, 0), nil
+}
+
 func (s *DatabaseServiceOp) ListParameters(ctx context.Context, databaseID string) ([]DatabaseParameter, *Response, error) {
 	resp, err := s.client.spec.ListDatabaseParametersWithResponse(ctx, databaseID)
 	if err != nil {
@@ -850,6 +958,59 @@ func (s *DatabaseServiceOp) CreateBackup(ctx context.Context, databaseID string)
 		return nil, responseFrom(resp.HTTPResponse, 0), errorFromResponse(resp.StatusCode(), resp.Body)
 	}
 	return resp.JSON201.Backup, responseFrom(resp.HTTPResponse, 0), nil
+}
+
+func (s *DatabaseServiceOp) ListBackupExports(ctx context.Context, databaseID string) ([]DatabaseBackupExport, *Response, error) {
+	resp, err := s.client.spec.ListDatabaseBackupExportsWithResponse(ctx, databaseID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if resp.JSON200 == nil {
+		return nil, responseFrom(resp.HTTPResponse, 0), errorFromResponse(resp.StatusCode(), resp.Body)
+	}
+	return deref(resp.JSON200.Exports), responseFrom(resp.HTTPResponse, 0), nil
+}
+
+func (s *DatabaseServiceOp) CreateBackupExport(ctx context.Context, databaseID, backupID string) (*DatabaseBackupDownload, *Response, error) {
+	var req spec.CreateDatabaseBackupExportJSONRequestBody
+	if backupID != "" {
+		id, err := uuid.Parse(backupID)
+		if err != nil {
+			return nil, nil, fmt.Errorf("invalid backup ID %q: %w", backupID, err)
+		}
+		req.BackupID = &id
+	}
+	resp, err := s.client.spec.CreateDatabaseBackupExportWithResponse(ctx, databaseID, req)
+	if err != nil {
+		return nil, nil, err
+	}
+	if resp.JSON201 == nil || resp.JSON201.Export == nil {
+		return nil, responseFrom(resp.HTTPResponse, 0), errorFromResponse(resp.StatusCode(), resp.Body)
+	}
+	return &DatabaseBackupDownload{
+		Export:    resp.JSON201.Export,
+		URL:       StringValue(resp.JSON201.DownloadURL),
+		ExpiresAt: StringValue(resp.JSON201.DownloadExpiresAt),
+	}, responseFrom(resp.HTTPResponse, 0), nil
+}
+
+func (s *DatabaseServiceOp) BackupExportDownload(ctx context.Context, databaseID, exportID string) (*DatabaseBackupDownload, *Response, error) {
+	id, err := uuid.Parse(exportID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("invalid export ID %q: %w", exportID, err)
+	}
+	resp, err := s.client.spec.GetDatabaseBackupExportDownloadWithResponse(ctx, databaseID, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	if resp.JSON200 == nil || resp.JSON200.Export == nil {
+		return nil, responseFrom(resp.HTTPResponse, 0), errorFromResponse(resp.StatusCode(), resp.Body)
+	}
+	return &DatabaseBackupDownload{
+		Export:    resp.JSON200.Export,
+		URL:       StringValue(resp.JSON200.DownloadURL),
+		ExpiresAt: StringValue(resp.JSON200.DownloadExpiresAt),
+	}, responseFrom(resp.HTTPResponse, 0), nil
 }
 
 func (s *DatabaseServiceOp) Restore(ctx context.Context, databaseID string, req *RestoreDatabaseRequest) (string, *Response, error) {

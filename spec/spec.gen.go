@@ -675,19 +675,19 @@ func (e BillingErrorReason) Valid() bool {
 
 // Defines values for CIDRSuggestionSize.
 const (
-	Large  CIDRSuggestionSize = "large"
-	Medium CIDRSuggestionSize = "medium"
-	Small  CIDRSuggestionSize = "small"
+	CIDRSuggestionSizeLarge  CIDRSuggestionSize = "large"
+	CIDRSuggestionSizeMedium CIDRSuggestionSize = "medium"
+	CIDRSuggestionSizeSmall  CIDRSuggestionSize = "small"
 )
 
 // Valid indicates whether the value is a known member of the CIDRSuggestionSize enum.
 func (e CIDRSuggestionSize) Valid() bool {
 	switch e {
-	case Large:
+	case CIDRSuggestionSizeLarge:
 		return true
-	case Medium:
+	case CIDRSuggestionSizeMedium:
 		return true
-	case Small:
+	case CIDRSuggestionSizeSmall:
 		return true
 	default:
 		return false
@@ -696,16 +696,16 @@ func (e CIDRSuggestionSize) Valid() bool {
 
 // Defines values for ConvertLambdaRequestMode.
 const (
-	Adapter ConvertLambdaRequestMode = "adapter"
-	Rewrite ConvertLambdaRequestMode = "rewrite"
+	ConvertLambdaRequestModeAdapter ConvertLambdaRequestMode = "adapter"
+	ConvertLambdaRequestModeRewrite ConvertLambdaRequestMode = "rewrite"
 )
 
 // Valid indicates whether the value is a known member of the ConvertLambdaRequestMode enum.
 func (e ConvertLambdaRequestMode) Valid() bool {
 	switch e {
-	case Adapter:
+	case ConvertLambdaRequestModeAdapter:
 		return true
-	case Rewrite:
+	case ConvertLambdaRequestModeRewrite:
 		return true
 	default:
 		return false
@@ -937,6 +937,33 @@ func (e CreateBackupScheduleRequestType) Valid() bool {
 	}
 }
 
+// Defines values for CreateDatabaseRequestBackupRetentionDays.
+const (
+	CreateDatabaseRequestBackupRetentionDaysN14 CreateDatabaseRequestBackupRetentionDays = 14
+	CreateDatabaseRequestBackupRetentionDaysN30 CreateDatabaseRequestBackupRetentionDays = 30
+	CreateDatabaseRequestBackupRetentionDaysN60 CreateDatabaseRequestBackupRetentionDays = 60
+	CreateDatabaseRequestBackupRetentionDaysN7  CreateDatabaseRequestBackupRetentionDays = 7
+	CreateDatabaseRequestBackupRetentionDaysN90 CreateDatabaseRequestBackupRetentionDays = 90
+)
+
+// Valid indicates whether the value is a known member of the CreateDatabaseRequestBackupRetentionDays enum.
+func (e CreateDatabaseRequestBackupRetentionDays) Valid() bool {
+	switch e {
+	case CreateDatabaseRequestBackupRetentionDaysN14:
+		return true
+	case CreateDatabaseRequestBackupRetentionDaysN30:
+		return true
+	case CreateDatabaseRequestBackupRetentionDaysN60:
+		return true
+	case CreateDatabaseRequestBackupRetentionDaysN7:
+		return true
+	case CreateDatabaseRequestBackupRetentionDaysN90:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateDatabaseRequestRegion.
 const (
 	CreateDatabaseRequestRegionUsEast CreateDatabaseRequestRegion = "us-east"
@@ -954,16 +981,16 @@ func (e CreateDatabaseRequestRegion) Valid() bool {
 
 // Defines values for CreateDatabaseUserRequestRole.
 const (
-	Readonly  CreateDatabaseUserRequestRole = "readonly"
-	Readwrite CreateDatabaseUserRequestRole = "readwrite"
+	CreateDatabaseUserRequestRoleReadonly  CreateDatabaseUserRequestRole = "readonly"
+	CreateDatabaseUserRequestRoleReadwrite CreateDatabaseUserRequestRole = "readwrite"
 )
 
 // Valid indicates whether the value is a known member of the CreateDatabaseUserRequestRole enum.
 func (e CreateDatabaseUserRequestRole) Valid() bool {
 	switch e {
-	case Readonly:
+	case CreateDatabaseUserRequestRoleReadonly:
 		return true
-	case Readwrite:
+	case CreateDatabaseUserRequestRoleReadwrite:
 		return true
 	default:
 		return false
@@ -1386,22 +1413,22 @@ func (e DatabaseStatus) Valid() bool {
 
 // Defines values for DatabaseBackupBackupType.
 const (
-	AfterUpgrade  DatabaseBackupBackupType = "after_upgrade"
-	Base          DatabaseBackupBackupType = "base"
-	BeforeUpgrade DatabaseBackupBackupType = "before_upgrade"
-	OnDemand      DatabaseBackupBackupType = "on_demand"
+	DatabaseBackupBackupTypeAfterUpgrade  DatabaseBackupBackupType = "after_upgrade"
+	DatabaseBackupBackupTypeBase          DatabaseBackupBackupType = "base"
+	DatabaseBackupBackupTypeBeforeUpgrade DatabaseBackupBackupType = "before_upgrade"
+	DatabaseBackupBackupTypeOnDemand      DatabaseBackupBackupType = "on_demand"
 )
 
 // Valid indicates whether the value is a known member of the DatabaseBackupBackupType enum.
 func (e DatabaseBackupBackupType) Valid() bool {
 	switch e {
-	case AfterUpgrade:
+	case DatabaseBackupBackupTypeAfterUpgrade:
 		return true
-	case Base:
+	case DatabaseBackupBackupTypeBase:
 		return true
-	case BeforeUpgrade:
+	case DatabaseBackupBackupTypeBeforeUpgrade:
 		return true
-	case OnDemand:
+	case DatabaseBackupBackupTypeOnDemand:
 		return true
 	default:
 		return false
@@ -1432,18 +1459,120 @@ func (e DatabaseBackupStatus) Valid() bool {
 	}
 }
 
+// Defines values for DatabaseBackupExportEngine.
+const (
+	DatabaseBackupExportEngineClickhouse DatabaseBackupExportEngine = "clickhouse"
+	DatabaseBackupExportEngineMysql      DatabaseBackupExportEngine = "mysql"
+	DatabaseBackupExportEnginePostgres   DatabaseBackupExportEngine = "postgres"
+	DatabaseBackupExportEngineValkey     DatabaseBackupExportEngine = "valkey"
+)
+
+// Valid indicates whether the value is a known member of the DatabaseBackupExportEngine enum.
+func (e DatabaseBackupExportEngine) Valid() bool {
+	switch e {
+	case DatabaseBackupExportEngineClickhouse:
+		return true
+	case DatabaseBackupExportEngineMysql:
+		return true
+	case DatabaseBackupExportEnginePostgres:
+		return true
+	case DatabaseBackupExportEngineValkey:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DatabaseBackupExportFormat.
+const (
+	DatabaseBackupExportFormatClickhouseTar DatabaseBackupExportFormat = "clickhouse_tar"
+	DatabaseBackupExportFormatMysqldump     DatabaseBackupExportFormat = "mysqldump"
+	DatabaseBackupExportFormatPgDump        DatabaseBackupExportFormat = "pg_dump"
+	DatabaseBackupExportFormatRdb           DatabaseBackupExportFormat = "rdb"
+)
+
+// Valid indicates whether the value is a known member of the DatabaseBackupExportFormat enum.
+func (e DatabaseBackupExportFormat) Valid() bool {
+	switch e {
+	case DatabaseBackupExportFormatClickhouseTar:
+		return true
+	case DatabaseBackupExportFormatMysqldump:
+		return true
+	case DatabaseBackupExportFormatPgDump:
+		return true
+	case DatabaseBackupExportFormatRdb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DatabaseBackupExportStatus.
+const (
+	DatabaseBackupExportStatusCompleted DatabaseBackupExportStatus = "completed"
+	DatabaseBackupExportStatusExpired   DatabaseBackupExportStatus = "expired"
+	DatabaseBackupExportStatusFailed    DatabaseBackupExportStatus = "failed"
+	DatabaseBackupExportStatusPending   DatabaseBackupExportStatus = "pending"
+	DatabaseBackupExportStatusRunning   DatabaseBackupExportStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the DatabaseBackupExportStatus enum.
+func (e DatabaseBackupExportStatus) Valid() bool {
+	switch e {
+	case DatabaseBackupExportStatusCompleted:
+		return true
+	case DatabaseBackupExportStatusExpired:
+		return true
+	case DatabaseBackupExportStatusFailed:
+		return true
+	case DatabaseBackupExportStatusPending:
+		return true
+	case DatabaseBackupExportStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DatabaseBackupRetentionPricingRetentionDays.
+const (
+	DatabaseBackupRetentionPricingRetentionDaysN14 DatabaseBackupRetentionPricingRetentionDays = 14
+	DatabaseBackupRetentionPricingRetentionDaysN30 DatabaseBackupRetentionPricingRetentionDays = 30
+	DatabaseBackupRetentionPricingRetentionDaysN60 DatabaseBackupRetentionPricingRetentionDays = 60
+	DatabaseBackupRetentionPricingRetentionDaysN7  DatabaseBackupRetentionPricingRetentionDays = 7
+	DatabaseBackupRetentionPricingRetentionDaysN90 DatabaseBackupRetentionPricingRetentionDays = 90
+)
+
+// Valid indicates whether the value is a known member of the DatabaseBackupRetentionPricingRetentionDays enum.
+func (e DatabaseBackupRetentionPricingRetentionDays) Valid() bool {
+	switch e {
+	case DatabaseBackupRetentionPricingRetentionDaysN14:
+		return true
+	case DatabaseBackupRetentionPricingRetentionDaysN30:
+		return true
+	case DatabaseBackupRetentionPricingRetentionDaysN60:
+		return true
+	case DatabaseBackupRetentionPricingRetentionDaysN7:
+		return true
+	case DatabaseBackupRetentionPricingRetentionDaysN90:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DatabaseBrowseResultKind.
 const (
-	Nodes DatabaseBrowseResultKind = "nodes"
-	Rows  DatabaseBrowseResultKind = "rows"
+	DatabaseBrowseResultKindNodes DatabaseBrowseResultKind = "nodes"
+	DatabaseBrowseResultKindRows  DatabaseBrowseResultKind = "rows"
 )
 
 // Valid indicates whether the value is a known member of the DatabaseBrowseResultKind enum.
 func (e DatabaseBrowseResultKind) Valid() bool {
 	switch e {
-	case Nodes:
+	case DatabaseBrowseResultKindNodes:
 		return true
-	case Rows:
+	case DatabaseBrowseResultKindRows:
 		return true
 	default:
 		return false
@@ -1470,25 +1599,25 @@ func (e DatabaseConsumerKind) Valid() bool {
 
 // Defines values for DatabaseEngine.
 const (
-	Clickhouse DatabaseEngine = "clickhouse"
-	Kafka      DatabaseEngine = "kafka"
-	Mysql      DatabaseEngine = "mysql"
-	Postgres   DatabaseEngine = "postgres"
-	Valkey     DatabaseEngine = "valkey"
+	DatabaseEngineClickhouse DatabaseEngine = "clickhouse"
+	DatabaseEngineKafka      DatabaseEngine = "kafka"
+	DatabaseEngineMysql      DatabaseEngine = "mysql"
+	DatabaseEnginePostgres   DatabaseEngine = "postgres"
+	DatabaseEngineValkey     DatabaseEngine = "valkey"
 )
 
 // Valid indicates whether the value is a known member of the DatabaseEngine enum.
 func (e DatabaseEngine) Valid() bool {
 	switch e {
-	case Clickhouse:
+	case DatabaseEngineClickhouse:
 		return true
-	case Kafka:
+	case DatabaseEngineKafka:
 		return true
-	case Mysql:
+	case DatabaseEngineMysql:
 		return true
-	case Postgres:
+	case DatabaseEnginePostgres:
 		return true
-	case Valkey:
+	case DatabaseEngineValkey:
 		return true
 	default:
 		return false
@@ -1497,19 +1626,19 @@ func (e DatabaseEngine) Valid() bool {
 
 // Defines values for DatabaseParameterSource.
 const (
-	Engine   DatabaseParameterSource = "engine"
-	Override DatabaseParameterSource = "override"
-	Plan     DatabaseParameterSource = "plan"
+	DatabaseParameterSourceEngine   DatabaseParameterSource = "engine"
+	DatabaseParameterSourceOverride DatabaseParameterSource = "override"
+	DatabaseParameterSourcePlan     DatabaseParameterSource = "plan"
 )
 
 // Valid indicates whether the value is a known member of the DatabaseParameterSource enum.
 func (e DatabaseParameterSource) Valid() bool {
 	switch e {
-	case Engine:
+	case DatabaseParameterSourceEngine:
 		return true
-	case Override:
+	case DatabaseParameterSourceOverride:
 		return true
-	case Plan:
+	case DatabaseParameterSourcePlan:
 		return true
 	default:
 		return false
@@ -1533,22 +1662,22 @@ func (e DatabasePricingPlanRegion) Valid() bool {
 
 // Defines values for DatabaseUserKind.
 const (
-	Admin   DatabaseUserKind = "admin"
-	Binding DatabaseUserKind = "binding"
-	Scoped  DatabaseUserKind = "scoped"
-	System  DatabaseUserKind = "system"
+	DatabaseUserKindAdmin   DatabaseUserKind = "admin"
+	DatabaseUserKindBinding DatabaseUserKind = "binding"
+	DatabaseUserKindScoped  DatabaseUserKind = "scoped"
+	DatabaseUserKindSystem  DatabaseUserKind = "system"
 )
 
 // Valid indicates whether the value is a known member of the DatabaseUserKind enum.
 func (e DatabaseUserKind) Valid() bool {
 	switch e {
-	case Admin:
+	case DatabaseUserKindAdmin:
 		return true
-	case Binding:
+	case DatabaseUserKindBinding:
 		return true
-	case Scoped:
+	case DatabaseUserKindScoped:
 		return true
-	case System:
+	case DatabaseUserKindSystem:
 		return true
 	default:
 		return false
@@ -1887,16 +2016,16 @@ func (e FunctionLogLineLevel) Valid() bool {
 
 // Defines values for FunctionLogLineStream.
 const (
-	Stderr FunctionLogLineStream = "stderr"
-	Stdout FunctionLogLineStream = "stdout"
+	FunctionLogLineStreamStderr FunctionLogLineStream = "stderr"
+	FunctionLogLineStreamStdout FunctionLogLineStream = "stdout"
 )
 
 // Valid indicates whether the value is a known member of the FunctionLogLineStream enum.
 func (e FunctionLogLineStream) Valid() bool {
 	switch e {
-	case Stderr:
+	case FunctionLogLineStreamStderr:
 		return true
-	case Stdout:
+	case FunctionLogLineStreamStdout:
 		return true
 	default:
 		return false
@@ -1905,22 +2034,22 @@ func (e FunctionLogLineStream) Valid() bool {
 
 // Defines values for FunctionMetricsSeriesName.
 const (
-	Errors      FunctionMetricsSeriesName = "errors"
-	Invocations FunctionMetricsSeriesName = "invocations"
-	P50Ms       FunctionMetricsSeriesName = "p50_ms"
-	P95Ms       FunctionMetricsSeriesName = "p95_ms"
+	FunctionMetricsSeriesNameErrors      FunctionMetricsSeriesName = "errors"
+	FunctionMetricsSeriesNameInvocations FunctionMetricsSeriesName = "invocations"
+	FunctionMetricsSeriesNameP50Ms       FunctionMetricsSeriesName = "p50_ms"
+	FunctionMetricsSeriesNameP95Ms       FunctionMetricsSeriesName = "p95_ms"
 )
 
 // Valid indicates whether the value is a known member of the FunctionMetricsSeriesName enum.
 func (e FunctionMetricsSeriesName) Valid() bool {
 	switch e {
-	case Errors:
+	case FunctionMetricsSeriesNameErrors:
 		return true
-	case Invocations:
+	case FunctionMetricsSeriesNameInvocations:
 		return true
-	case P50Ms:
+	case FunctionMetricsSeriesNameP50Ms:
 		return true
-	case P95Ms:
+	case FunctionMetricsSeriesNameP95Ms:
 		return true
 	default:
 		return false
@@ -1950,22 +2079,22 @@ func (e FunctionRevisionStatus) Valid() bool {
 
 // Defines values for FunctionRuntimeInfoID.
 const (
-	Docker FunctionRuntimeInfoID = "docker"
-	Go     FunctionRuntimeInfoID = "go"
-	Node   FunctionRuntimeInfoID = "node"
-	Python FunctionRuntimeInfoID = "python"
+	FunctionRuntimeInfoIDDocker FunctionRuntimeInfoID = "docker"
+	FunctionRuntimeInfoIDGo     FunctionRuntimeInfoID = "go"
+	FunctionRuntimeInfoIDNode   FunctionRuntimeInfoID = "node"
+	FunctionRuntimeInfoIDPython FunctionRuntimeInfoID = "python"
 )
 
 // Valid indicates whether the value is a known member of the FunctionRuntimeInfoID enum.
 func (e FunctionRuntimeInfoID) Valid() bool {
 	switch e {
-	case Docker:
+	case FunctionRuntimeInfoIDDocker:
 		return true
-	case Go:
+	case FunctionRuntimeInfoIDGo:
 		return true
-	case Node:
+	case FunctionRuntimeInfoIDNode:
 		return true
-	case Python:
+	case FunctionRuntimeInfoIDPython:
 		return true
 	default:
 		return false
@@ -2259,16 +2388,16 @@ func (e K8SNodeStatus) Valid() bool {
 
 // Defines values for K8SNodePlanNodeClass.
 const (
-	CPUOptimized K8SNodePlanNodeClass = "cpu_optimized"
-	Shared       K8SNodePlanNodeClass = "shared"
+	K8SNodePlanNodeClassCPUOptimized K8SNodePlanNodeClass = "cpu_optimized"
+	K8SNodePlanNodeClassShared       K8SNodePlanNodeClass = "shared"
 )
 
 // Valid indicates whether the value is a known member of the K8SNodePlanNodeClass enum.
 func (e K8SNodePlanNodeClass) Valid() bool {
 	switch e {
-	case CPUOptimized:
+	case K8SNodePlanNodeClassCPUOptimized:
 		return true
-	case Shared:
+	case K8SNodePlanNodeClassShared:
 		return true
 	default:
 		return false
@@ -2338,6 +2467,39 @@ func (e MemberStatus) Valid() bool {
 	case MemberStatusPending:
 		return true
 	case MemberStatusSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationEmailCategory.
+const (
+	NotificationEmailCategoryBackups         NotificationEmailCategory = "backups"
+	NotificationEmailCategoryBilling         NotificationEmailCategory = "billing"
+	NotificationEmailCategoryMaintenance     NotificationEmailCategory = "maintenance"
+	NotificationEmailCategoryManagedServices NotificationEmailCategory = "managed_services"
+	NotificationEmailCategorySecurity        NotificationEmailCategory = "security"
+	NotificationEmailCategoryServers         NotificationEmailCategory = "servers"
+	NotificationEmailCategorySupport         NotificationEmailCategory = "support"
+)
+
+// Valid indicates whether the value is a known member of the NotificationEmailCategory enum.
+func (e NotificationEmailCategory) Valid() bool {
+	switch e {
+	case NotificationEmailCategoryBackups:
+		return true
+	case NotificationEmailCategoryBilling:
+		return true
+	case NotificationEmailCategoryMaintenance:
+		return true
+	case NotificationEmailCategoryManagedServices:
+		return true
+	case NotificationEmailCategorySecurity:
+		return true
+	case NotificationEmailCategoryServers:
+		return true
+	case NotificationEmailCategorySupport:
 		return true
 	default:
 		return false
@@ -2454,19 +2616,19 @@ func (e RegionProducts) Valid() bool {
 
 // Defines values for ReserveIPRequestBillingPeriod.
 const (
-	Monthly         ReserveIPRequestBillingPeriod = "monthly"
-	TwentyFourMonth ReserveIPRequestBillingPeriod = "twenty_four_month"
-	Yearly          ReserveIPRequestBillingPeriod = "yearly"
+	ReserveIPRequestBillingPeriodMonthly         ReserveIPRequestBillingPeriod = "monthly"
+	ReserveIPRequestBillingPeriodTwentyFourMonth ReserveIPRequestBillingPeriod = "twenty_four_month"
+	ReserveIPRequestBillingPeriodYearly          ReserveIPRequestBillingPeriod = "yearly"
 )
 
 // Valid indicates whether the value is a known member of the ReserveIPRequestBillingPeriod enum.
 func (e ReserveIPRequestBillingPeriod) Valid() bool {
 	switch e {
-	case Monthly:
+	case ReserveIPRequestBillingPeriodMonthly:
 		return true
-	case TwentyFourMonth:
+	case ReserveIPRequestBillingPeriodTwentyFourMonth:
 		return true
-	case Yearly:
+	case ReserveIPRequestBillingPeriodYearly:
 		return true
 	default:
 		return false
@@ -2490,16 +2652,16 @@ func (e ReserveIPRequestRegion) Valid() bool {
 
 // Defines values for ReserveIPRequestType.
 const (
-	IPv4 ReserveIPRequestType = "IPv4"
-	IPv6 ReserveIPRequestType = "IPv6"
+	ReserveIPRequestTypeIPv4 ReserveIPRequestType = "IPv4"
+	ReserveIPRequestTypeIPv6 ReserveIPRequestType = "IPv6"
 )
 
 // Valid indicates whether the value is a known member of the ReserveIPRequestType enum.
 func (e ReserveIPRequestType) Valid() bool {
 	switch e {
-	case IPv4:
+	case ReserveIPRequestTypeIPv4:
 		return true
-	case IPv6:
+	case ReserveIPRequestTypeIPv6:
 		return true
 	default:
 		return false
@@ -2547,31 +2709,31 @@ func (e RoleScope) Valid() bool {
 
 // Defines values for SSHKeyKeyType.
 const (
-	EcdsaSha2Nistp256             SSHKeyKeyType = "ecdsa-sha2-nistp256"
-	EcdsaSha2Nistp384             SSHKeyKeyType = "ecdsa-sha2-nistp384"
-	EcdsaSha2Nistp521             SSHKeyKeyType = "ecdsa-sha2-nistp521"
-	SSHEd25519                    SSHKeyKeyType = "ssh-ed25519"
-	SSHRsa                        SSHKeyKeyType = "ssh-rsa"
-	SkEcdsaSha2Nistp256OpensshCom SSHKeyKeyType = "sk-ecdsa-sha2-nistp256@openssh.com"
-	SkSSHEd25519OpensshCom        SSHKeyKeyType = "sk-ssh-ed25519@openssh.com"
+	SSHKeyKeyTypeEcdsaSha2Nistp256             SSHKeyKeyType = "ecdsa-sha2-nistp256"
+	SSHKeyKeyTypeEcdsaSha2Nistp384             SSHKeyKeyType = "ecdsa-sha2-nistp384"
+	SSHKeyKeyTypeEcdsaSha2Nistp521             SSHKeyKeyType = "ecdsa-sha2-nistp521"
+	SSHKeyKeyTypeSSHEd25519                    SSHKeyKeyType = "ssh-ed25519"
+	SSHKeyKeyTypeSSHRsa                        SSHKeyKeyType = "ssh-rsa"
+	SSHKeyKeyTypeSkEcdsaSha2Nistp256OpensshCom SSHKeyKeyType = "sk-ecdsa-sha2-nistp256@openssh.com"
+	SSHKeyKeyTypeSkSSHEd25519OpensshCom        SSHKeyKeyType = "sk-ssh-ed25519@openssh.com"
 )
 
 // Valid indicates whether the value is a known member of the SSHKeyKeyType enum.
 func (e SSHKeyKeyType) Valid() bool {
 	switch e {
-	case EcdsaSha2Nistp256:
+	case SSHKeyKeyTypeEcdsaSha2Nistp256:
 		return true
-	case EcdsaSha2Nistp384:
+	case SSHKeyKeyTypeEcdsaSha2Nistp384:
 		return true
-	case EcdsaSha2Nistp521:
+	case SSHKeyKeyTypeEcdsaSha2Nistp521:
 		return true
-	case SSHEd25519:
+	case SSHKeyKeyTypeSSHEd25519:
 		return true
-	case SSHRsa:
+	case SSHKeyKeyTypeSSHRsa:
 		return true
-	case SkEcdsaSha2Nistp256OpensshCom:
+	case SSHKeyKeyTypeSkEcdsaSha2Nistp256OpensshCom:
 		return true
-	case SkSSHEd25519OpensshCom:
+	case SSHKeyKeyTypeSkSSHEd25519OpensshCom:
 		return true
 	default:
 		return false
@@ -2580,13 +2742,40 @@ func (e SSHKeyKeyType) Valid() bool {
 
 // Defines values for ScaleAppServiceRequestAutoscalingMetric.
 const (
-	Concurrency ScaleAppServiceRequestAutoscalingMetric = "concurrency"
+	ScaleAppServiceRequestAutoscalingMetricConcurrency ScaleAppServiceRequestAutoscalingMetric = "concurrency"
 )
 
 // Valid indicates whether the value is a known member of the ScaleAppServiceRequestAutoscalingMetric enum.
 func (e ScaleAppServiceRequestAutoscalingMetric) Valid() bool {
 	switch e {
-	case Concurrency:
+	case ScaleAppServiceRequestAutoscalingMetricConcurrency:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScaleDatabaseRequestBackupRetentionDays.
+const (
+	ScaleDatabaseRequestBackupRetentionDaysN14 ScaleDatabaseRequestBackupRetentionDays = 14
+	ScaleDatabaseRequestBackupRetentionDaysN30 ScaleDatabaseRequestBackupRetentionDays = 30
+	ScaleDatabaseRequestBackupRetentionDaysN60 ScaleDatabaseRequestBackupRetentionDays = 60
+	ScaleDatabaseRequestBackupRetentionDaysN7  ScaleDatabaseRequestBackupRetentionDays = 7
+	ScaleDatabaseRequestBackupRetentionDaysN90 ScaleDatabaseRequestBackupRetentionDays = 90
+)
+
+// Valid indicates whether the value is a known member of the ScaleDatabaseRequestBackupRetentionDays enum.
+func (e ScaleDatabaseRequestBackupRetentionDays) Valid() bool {
+	switch e {
+	case ScaleDatabaseRequestBackupRetentionDaysN14:
+		return true
+	case ScaleDatabaseRequestBackupRetentionDaysN30:
+		return true
+	case ScaleDatabaseRequestBackupRetentionDaysN60:
+		return true
+	case ScaleDatabaseRequestBackupRetentionDaysN7:
+		return true
+	case ScaleDatabaseRequestBackupRetentionDaysN90:
 		return true
 	default:
 		return false
@@ -2595,28 +2784,28 @@ func (e ScaleAppServiceRequestAutoscalingMetric) Valid() bool {
 
 // Defines values for SecurityGroupRuleProtocol.
 const (
-	ALL    SecurityGroupRuleProtocol = "ALL"
-	ICMP   SecurityGroupRuleProtocol = "ICMP"
-	ICMPV6 SecurityGroupRuleProtocol = "ICMPV6"
-	IPSEC  SecurityGroupRuleProtocol = "IPSEC"
-	TCP    SecurityGroupRuleProtocol = "TCP"
-	UDP    SecurityGroupRuleProtocol = "UDP"
+	SecurityGroupRuleProtocolALL    SecurityGroupRuleProtocol = "ALL"
+	SecurityGroupRuleProtocolICMP   SecurityGroupRuleProtocol = "ICMP"
+	SecurityGroupRuleProtocolICMPV6 SecurityGroupRuleProtocol = "ICMPV6"
+	SecurityGroupRuleProtocolIPSEC  SecurityGroupRuleProtocol = "IPSEC"
+	SecurityGroupRuleProtocolTCP    SecurityGroupRuleProtocol = "TCP"
+	SecurityGroupRuleProtocolUDP    SecurityGroupRuleProtocol = "UDP"
 )
 
 // Valid indicates whether the value is a known member of the SecurityGroupRuleProtocol enum.
 func (e SecurityGroupRuleProtocol) Valid() bool {
 	switch e {
-	case ALL:
+	case SecurityGroupRuleProtocolALL:
 		return true
-	case ICMP:
+	case SecurityGroupRuleProtocolICMP:
 		return true
-	case ICMPV6:
+	case SecurityGroupRuleProtocolICMPV6:
 		return true
-	case IPSEC:
+	case SecurityGroupRuleProtocolIPSEC:
 		return true
-	case TCP:
+	case SecurityGroupRuleProtocolTCP:
 		return true
-	case UDP:
+	case SecurityGroupRuleProtocolUDP:
 		return true
 	default:
 		return false
@@ -2625,16 +2814,16 @@ func (e SecurityGroupRuleProtocol) Valid() bool {
 
 // Defines values for SecurityGroupRuleRuleType.
 const (
-	INBOUND  SecurityGroupRuleRuleType = "INBOUND"
-	OUTBOUND SecurityGroupRuleRuleType = "OUTBOUND"
+	SecurityGroupRuleRuleTypeINBOUND  SecurityGroupRuleRuleType = "INBOUND"
+	SecurityGroupRuleRuleTypeOUTBOUND SecurityGroupRuleRuleType = "OUTBOUND"
 )
 
 // Valid indicates whether the value is a known member of the SecurityGroupRuleRuleType enum.
 func (e SecurityGroupRuleRuleType) Valid() bool {
 	switch e {
-	case INBOUND:
+	case SecurityGroupRuleRuleTypeINBOUND:
 		return true
-	case OUTBOUND:
+	case SecurityGroupRuleRuleTypeOUTBOUND:
 		return true
 	default:
 		return false
@@ -2694,34 +2883,34 @@ func (e StoragePricingRegion) Valid() bool {
 
 // Defines values for TagColor.
 const (
-	Amber  TagColor = "amber"
-	Blue   TagColor = "blue"
-	Gray   TagColor = "gray"
-	Green  TagColor = "green"
-	Orange TagColor = "orange"
-	Pink   TagColor = "pink"
-	Red    TagColor = "red"
-	Violet TagColor = "violet"
+	TagColorAmber  TagColor = "amber"
+	TagColorBlue   TagColor = "blue"
+	TagColorGray   TagColor = "gray"
+	TagColorGreen  TagColor = "green"
+	TagColorOrange TagColor = "orange"
+	TagColorPink   TagColor = "pink"
+	TagColorRed    TagColor = "red"
+	TagColorViolet TagColor = "violet"
 )
 
 // Valid indicates whether the value is a known member of the TagColor enum.
 func (e TagColor) Valid() bool {
 	switch e {
-	case Amber:
+	case TagColorAmber:
 		return true
-	case Blue:
+	case TagColorBlue:
 		return true
-	case Gray:
+	case TagColorGray:
 		return true
-	case Green:
+	case TagColorGreen:
 		return true
-	case Orange:
+	case TagColorOrange:
 		return true
-	case Pink:
+	case TagColorPink:
 		return true
-	case Red:
+	case TagColorRed:
 		return true
-	case Violet:
+	case TagColorViolet:
 		return true
 	default:
 		return false
@@ -2781,19 +2970,19 @@ func (e UpdateAPIKeyRequestRateLimitTier) Valid() bool {
 
 // Defines values for UpdateAppServiceRequestCronConcurrency.
 const (
-	Allow   UpdateAppServiceRequestCronConcurrency = "allow"
-	Forbid  UpdateAppServiceRequestCronConcurrency = "forbid"
-	Replace UpdateAppServiceRequestCronConcurrency = "replace"
+	UpdateAppServiceRequestCronConcurrencyAllow   UpdateAppServiceRequestCronConcurrency = "allow"
+	UpdateAppServiceRequestCronConcurrencyForbid  UpdateAppServiceRequestCronConcurrency = "forbid"
+	UpdateAppServiceRequestCronConcurrencyReplace UpdateAppServiceRequestCronConcurrency = "replace"
 )
 
 // Valid indicates whether the value is a known member of the UpdateAppServiceRequestCronConcurrency enum.
 func (e UpdateAppServiceRequestCronConcurrency) Valid() bool {
 	switch e {
-	case Allow:
+	case UpdateAppServiceRequestCronConcurrencyAllow:
 		return true
-	case Forbid:
+	case UpdateAppServiceRequestCronConcurrencyForbid:
 		return true
-	case Replace:
+	case UpdateAppServiceRequestCronConcurrencyReplace:
 		return true
 	default:
 		return false
@@ -2835,16 +3024,16 @@ func (e UpdateBackupScheduleRequestDayOfWeek) Valid() bool {
 
 // Defines values for UpdateBackupScheduleRequestType.
 const (
-	Daily  UpdateBackupScheduleRequestType = "daily"
-	Weekly UpdateBackupScheduleRequestType = "weekly"
+	UpdateBackupScheduleRequestTypeDaily  UpdateBackupScheduleRequestType = "daily"
+	UpdateBackupScheduleRequestTypeWeekly UpdateBackupScheduleRequestType = "weekly"
 )
 
 // Valid indicates whether the value is a known member of the UpdateBackupScheduleRequestType enum.
 func (e UpdateBackupScheduleRequestType) Valid() bool {
 	switch e {
-	case Daily:
+	case UpdateBackupScheduleRequestTypeDaily:
 		return true
-	case Weekly:
+	case UpdateBackupScheduleRequestTypeWeekly:
 		return true
 	default:
 		return false
@@ -3099,25 +3288,25 @@ func (e VolumeRegion) Valid() bool {
 
 // Defines values for VolumeStatus.
 const (
-	Attached  VolumeStatus = "attached"
-	Available VolumeStatus = "available"
-	Creating  VolumeStatus = "creating"
-	Deleting  VolumeStatus = "deleting"
-	Failed    VolumeStatus = "failed"
+	VolumeStatusAttached  VolumeStatus = "attached"
+	VolumeStatusAvailable VolumeStatus = "available"
+	VolumeStatusCreating  VolumeStatus = "creating"
+	VolumeStatusDeleting  VolumeStatus = "deleting"
+	VolumeStatusFailed    VolumeStatus = "failed"
 )
 
 // Valid indicates whether the value is a known member of the VolumeStatus enum.
 func (e VolumeStatus) Valid() bool {
 	switch e {
-	case Attached:
+	case VolumeStatusAttached:
 		return true
-	case Available:
+	case VolumeStatusAvailable:
 		return true
-	case Creating:
+	case VolumeStatusCreating:
 		return true
-	case Deleting:
+	case VolumeStatusDeleting:
 		return true
-	case Failed:
+	case VolumeStatusFailed:
 		return true
 	default:
 		return false
@@ -3159,46 +3348,46 @@ func (e NoteTypePath) Valid() bool {
 
 // Defines values for ServerSSHKeysRefusedReason.
 const (
-	AgentBlocked    ServerSSHKeysRefusedReason = "agent_blocked"
-	ContextFailed   ServerSSHKeysRefusedReason = "context_failed"
-	HostUnavailable ServerSSHKeysRefusedReason = "host_unavailable"
-	InvalidKey      ServerSSHKeysRefusedReason = "invalid_key"
-	LastKey         ServerSSHKeysRefusedReason = "last_key"
-	NoAnswer        ServerSSHKeysRefusedReason = "no_answer"
-	NoGuestAgent    ServerSSHKeysRefusedReason = "no_guest_agent"
-	NotLinux        ServerSSHKeysRefusedReason = "not_linux"
-	NotOnServer     ServerSSHKeysRefusedReason = "not_on_server"
-	NotRunning      ServerSSHKeysRefusedReason = "not_running"
-	Refused         ServerSSHKeysRefusedReason = "refused"
-	SelinuxBlocked  ServerSSHKeysRefusedReason = "selinux_blocked"
+	ServerSSHKeysRefusedReasonAgentBlocked    ServerSSHKeysRefusedReason = "agent_blocked"
+	ServerSSHKeysRefusedReasonContextFailed   ServerSSHKeysRefusedReason = "context_failed"
+	ServerSSHKeysRefusedReasonHostUnavailable ServerSSHKeysRefusedReason = "host_unavailable"
+	ServerSSHKeysRefusedReasonInvalidKey      ServerSSHKeysRefusedReason = "invalid_key"
+	ServerSSHKeysRefusedReasonLastKey         ServerSSHKeysRefusedReason = "last_key"
+	ServerSSHKeysRefusedReasonNoAnswer        ServerSSHKeysRefusedReason = "no_answer"
+	ServerSSHKeysRefusedReasonNoGuestAgent    ServerSSHKeysRefusedReason = "no_guest_agent"
+	ServerSSHKeysRefusedReasonNotLinux        ServerSSHKeysRefusedReason = "not_linux"
+	ServerSSHKeysRefusedReasonNotOnServer     ServerSSHKeysRefusedReason = "not_on_server"
+	ServerSSHKeysRefusedReasonNotRunning      ServerSSHKeysRefusedReason = "not_running"
+	ServerSSHKeysRefusedReasonRefused         ServerSSHKeysRefusedReason = "refused"
+	ServerSSHKeysRefusedReasonSelinuxBlocked  ServerSSHKeysRefusedReason = "selinux_blocked"
 )
 
 // Valid indicates whether the value is a known member of the ServerSSHKeysRefusedReason enum.
 func (e ServerSSHKeysRefusedReason) Valid() bool {
 	switch e {
-	case AgentBlocked:
+	case ServerSSHKeysRefusedReasonAgentBlocked:
 		return true
-	case ContextFailed:
+	case ServerSSHKeysRefusedReasonContextFailed:
 		return true
-	case HostUnavailable:
+	case ServerSSHKeysRefusedReasonHostUnavailable:
 		return true
-	case InvalidKey:
+	case ServerSSHKeysRefusedReasonInvalidKey:
 		return true
-	case LastKey:
+	case ServerSSHKeysRefusedReasonLastKey:
 		return true
-	case NoAnswer:
+	case ServerSSHKeysRefusedReasonNoAnswer:
 		return true
-	case NoGuestAgent:
+	case ServerSSHKeysRefusedReasonNoGuestAgent:
 		return true
-	case NotLinux:
+	case ServerSSHKeysRefusedReasonNotLinux:
 		return true
-	case NotOnServer:
+	case ServerSSHKeysRefusedReasonNotOnServer:
 		return true
-	case NotRunning:
+	case ServerSSHKeysRefusedReasonNotRunning:
 		return true
-	case Refused:
+	case ServerSSHKeysRefusedReasonRefused:
 		return true
-	case SelinuxBlocked:
+	case ServerSSHKeysRefusedReasonSelinuxBlocked:
 		return true
 	default:
 		return false
@@ -3222,25 +3411,25 @@ func (e ListAPIKeysParamsScope) Valid() bool {
 
 // Defines values for ListAppServicesParamsServiceType.
 const (
-	Cron    ListAppServicesParamsServiceType = "cron"
-	Job     ListAppServicesParamsServiceType = "job"
-	Private ListAppServicesParamsServiceType = "private"
-	Web     ListAppServicesParamsServiceType = "web"
-	Worker  ListAppServicesParamsServiceType = "worker"
+	ListAppServicesParamsServiceTypeCron    ListAppServicesParamsServiceType = "cron"
+	ListAppServicesParamsServiceTypeJob     ListAppServicesParamsServiceType = "job"
+	ListAppServicesParamsServiceTypePrivate ListAppServicesParamsServiceType = "private"
+	ListAppServicesParamsServiceTypeWeb     ListAppServicesParamsServiceType = "web"
+	ListAppServicesParamsServiceTypeWorker  ListAppServicesParamsServiceType = "worker"
 )
 
 // Valid indicates whether the value is a known member of the ListAppServicesParamsServiceType enum.
 func (e ListAppServicesParamsServiceType) Valid() bool {
 	switch e {
-	case Cron:
+	case ListAppServicesParamsServiceTypeCron:
 		return true
-	case Job:
+	case ListAppServicesParamsServiceTypeJob:
 		return true
-	case Private:
+	case ListAppServicesParamsServiceTypePrivate:
 		return true
-	case Web:
+	case ListAppServicesParamsServiceTypeWeb:
 		return true
-	case Worker:
+	case ListAppServicesParamsServiceTypeWorker:
 		return true
 	default:
 		return false
@@ -3291,16 +3480,16 @@ func (e BulkSetAppEnvVarsJSONBodyVarsScope) Valid() bool {
 
 // Defines values for UpdateAppSpendSettingsJSONBodyCapAction.
 const (
-	NotifyOnly UpdateAppSpendSettingsJSONBodyCapAction = "notify_only"
-	Pause      UpdateAppSpendSettingsJSONBodyCapAction = "pause"
+	UpdateAppSpendSettingsJSONBodyCapActionNotifyOnly UpdateAppSpendSettingsJSONBodyCapAction = "notify_only"
+	UpdateAppSpendSettingsJSONBodyCapActionPause      UpdateAppSpendSettingsJSONBodyCapAction = "pause"
 )
 
 // Valid indicates whether the value is a known member of the UpdateAppSpendSettingsJSONBodyCapAction enum.
 func (e UpdateAppSpendSettingsJSONBodyCapAction) Valid() bool {
 	switch e {
-	case NotifyOnly:
+	case UpdateAppSpendSettingsJSONBodyCapActionNotifyOnly:
 		return true
-	case Pause:
+	case UpdateAppSpendSettingsJSONBodyCapActionPause:
 		return true
 	default:
 		return false
@@ -3309,16 +3498,16 @@ func (e UpdateAppSpendSettingsJSONBodyCapAction) Valid() bool {
 
 // Defines values for GetAppsUsageParamsPeriod.
 const (
-	Current  GetAppsUsageParamsPeriod = "current"
-	Previous GetAppsUsageParamsPeriod = "previous"
+	GetAppsUsageParamsPeriodCurrent  GetAppsUsageParamsPeriod = "current"
+	GetAppsUsageParamsPeriodPrevious GetAppsUsageParamsPeriod = "previous"
 )
 
 // Valid indicates whether the value is a known member of the GetAppsUsageParamsPeriod enum.
 func (e GetAppsUsageParamsPeriod) Valid() bool {
 	switch e {
-	case Current:
+	case GetAppsUsageParamsPeriodCurrent:
 		return true
-	case Previous:
+	case GetAppsUsageParamsPeriodPrevious:
 		return true
 	default:
 		return false
@@ -3378,19 +3567,19 @@ func (e ListFunctionLogsParamsLevel) Valid() bool {
 
 // Defines values for GetFunctionMetricsParamsWindow.
 const (
-	N1H  GetFunctionMetricsParamsWindow = "1h"
-	N24H GetFunctionMetricsParamsWindow = "24h"
-	N7D  GetFunctionMetricsParamsWindow = "7d"
+	GetFunctionMetricsParamsWindowN1H  GetFunctionMetricsParamsWindow = "1h"
+	GetFunctionMetricsParamsWindowN24H GetFunctionMetricsParamsWindow = "24h"
+	GetFunctionMetricsParamsWindowN7D  GetFunctionMetricsParamsWindow = "7d"
 )
 
 // Valid indicates whether the value is a known member of the GetFunctionMetricsParamsWindow enum.
 func (e GetFunctionMetricsParamsWindow) Valid() bool {
 	switch e {
-	case N1H:
+	case GetFunctionMetricsParamsWindowN1H:
 		return true
-	case N24H:
+	case GetFunctionMetricsParamsWindowN24H:
 		return true
-	case N7D:
+	case GetFunctionMetricsParamsWindowN7D:
 		return true
 	default:
 		return false
@@ -3417,19 +3606,19 @@ func (e ListIPsParamsStatus) Valid() bool {
 
 // Defines values for UpdateK8SClusterMaintenanceJSONBodyUpgradeMode.
 const (
-	AutoMinor UpdateK8SClusterMaintenanceJSONBodyUpgradeMode = "auto_minor"
-	AutoPatch UpdateK8SClusterMaintenanceJSONBodyUpgradeMode = "auto_patch"
-	Manual    UpdateK8SClusterMaintenanceJSONBodyUpgradeMode = "manual"
+	UpdateK8SClusterMaintenanceJSONBodyUpgradeModeAutoMinor UpdateK8SClusterMaintenanceJSONBodyUpgradeMode = "auto_minor"
+	UpdateK8SClusterMaintenanceJSONBodyUpgradeModeAutoPatch UpdateK8SClusterMaintenanceJSONBodyUpgradeMode = "auto_patch"
+	UpdateK8SClusterMaintenanceJSONBodyUpgradeModeManual    UpdateK8SClusterMaintenanceJSONBodyUpgradeMode = "manual"
 )
 
 // Valid indicates whether the value is a known member of the UpdateK8SClusterMaintenanceJSONBodyUpgradeMode enum.
 func (e UpdateK8SClusterMaintenanceJSONBodyUpgradeMode) Valid() bool {
 	switch e {
-	case AutoMinor:
+	case UpdateK8SClusterMaintenanceJSONBodyUpgradeModeAutoMinor:
 		return true
-	case AutoPatch:
+	case UpdateK8SClusterMaintenanceJSONBodyUpgradeModeAutoPatch:
 		return true
-	case Manual:
+	case UpdateK8SClusterMaintenanceJSONBodyUpgradeModeManual:
 		return true
 	default:
 		return false
@@ -3690,31 +3879,31 @@ func (e ListVMsParamsRegion) Valid() bool {
 
 // Defines values for ListVMsParamsStatus.
 const (
-	Active       ListVMsParamsStatus = "active"
-	Booting      ListVMsParamsStatus = "booting"
-	Failure      ListVMsParamsStatus = "failure"
-	Finalizing   ListVMsParamsStatus = "finalizing"
-	Initiating   ListVMsParamsStatus = "initiating"
-	Passive      ListVMsParamsStatus = "passive"
-	Provisioning ListVMsParamsStatus = "provisioning"
+	ListVMsParamsStatusActive       ListVMsParamsStatus = "active"
+	ListVMsParamsStatusBooting      ListVMsParamsStatus = "booting"
+	ListVMsParamsStatusFailure      ListVMsParamsStatus = "failure"
+	ListVMsParamsStatusFinalizing   ListVMsParamsStatus = "finalizing"
+	ListVMsParamsStatusInitiating   ListVMsParamsStatus = "initiating"
+	ListVMsParamsStatusPassive      ListVMsParamsStatus = "passive"
+	ListVMsParamsStatusProvisioning ListVMsParamsStatus = "provisioning"
 )
 
 // Valid indicates whether the value is a known member of the ListVMsParamsStatus enum.
 func (e ListVMsParamsStatus) Valid() bool {
 	switch e {
-	case Active:
+	case ListVMsParamsStatusActive:
 		return true
-	case Booting:
+	case ListVMsParamsStatusBooting:
 		return true
-	case Failure:
+	case ListVMsParamsStatusFailure:
 		return true
-	case Finalizing:
+	case ListVMsParamsStatusFinalizing:
 		return true
-	case Initiating:
+	case ListVMsParamsStatusInitiating:
 		return true
-	case Passive:
+	case ListVMsParamsStatusPassive:
 		return true
-	case Provisioning:
+	case ListVMsParamsStatusProvisioning:
 		return true
 	default:
 		return false
@@ -3723,19 +3912,19 @@ func (e ListVMsParamsStatus) Valid() bool {
 
 // Defines values for ListVMNetworksParamsType.
 const (
-	Ipv6   ListVMNetworksParamsType = "ipv6"
-	Public ListVMNetworksParamsType = "public"
-	Vpc    ListVMNetworksParamsType = "vpc"
+	ListVMNetworksParamsTypeIpv6   ListVMNetworksParamsType = "ipv6"
+	ListVMNetworksParamsTypePublic ListVMNetworksParamsType = "public"
+	ListVMNetworksParamsTypeVpc    ListVMNetworksParamsType = "vpc"
 )
 
 // Valid indicates whether the value is a known member of the ListVMNetworksParamsType enum.
 func (e ListVMNetworksParamsType) Valid() bool {
 	switch e {
-	case Ipv6:
+	case ListVMNetworksParamsTypeIpv6:
 		return true
-	case Public:
+	case ListVMNetworksParamsTypePublic:
 		return true
-	case Vpc:
+	case ListVMNetworksParamsTypeVpc:
 		return true
 	default:
 		return false
@@ -4694,6 +4883,33 @@ type CIDRSuggestionsResponse struct {
 	SuggestedIps *int `json:"suggested_ips,omitempty"`
 }
 
+// CloneDatabaseRequest defines model for CloneDatabaseRequest.
+type CloneDatabaseRequest struct {
+	// BackupID Optional completed backup ID to clone from
+	BackupID *openapi_types.UUID `json:"backup_id,omitempty"`
+
+	// ExpiresAt Explicit RFC 3339 auto-delete timestamp (mutually exclusive with `ttl_hours`)
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// HaEnabled Enable high availability on the clone (default `false`)
+	HaEnabled *bool `json:"ha_enabled,omitempty"`
+
+	// Name Clone display name (defaults to `<source>-clone`)
+	Name *string `json:"name,omitempty"`
+
+	// PitrTimestamp Optional RFC 3339 point-in-time recovery target (PostgreSQL / MySQL)
+	PitrTimestamp *time.Time `json:"pitr_timestamp,omitempty"`
+
+	// PlanID Optional paid plan ID override (defaults to source database plan)
+	PlanID *int `json:"plan_id,omitempty"`
+
+	// PublicAccess Enable public access on the clone (default `false`)
+	PublicAccess *bool `json:"public_access,omitempty"`
+
+	// TTLHours Auto-delete lifetime in hours (default `24` if both `ttl_hours` and `expires_at` are omitted)
+	TTLHours *int `json:"ttl_hours,omitempty"`
+}
+
 // ConnectDatabaseVPCRequest defines model for ConnectDatabaseVPCRequest.
 type ConnectDatabaseVPCRequest struct {
 	// VpcID VPC to attach the database's private endpoint to
@@ -4918,6 +5134,9 @@ type CreateBackupScheduleRequestType string
 
 // CreateDatabaseRequest defines model for CreateDatabaseRequest.
 type CreateDatabaseRequest struct {
+	// BackupRetentionDays Automated backup retention window in days for paid PostgreSQL, MySQL, Valkey, and ClickHouse databases (`7` days is included at $0; `14`/`30`/`60`/`90` are billed per GB of `storage_gb`). Omit for defaults (`7` paid, `3` free, `0` Kafka).
+	BackupRetentionDays *CreateDatabaseRequestBackupRetentionDays `json:"backup_retention_days,omitempty"`
+
 	// Engine Database engine identifier. Defaults to `postgres` on create; the live catalog (including availability and versions) is `GET /api/v1/databases/engines`.
 	Engine *DatabaseEngine `json:"engine,omitempty"`
 
@@ -4955,6 +5174,9 @@ type CreateDatabaseRequest struct {
 	// VpcID VPC to place the private endpoint in. Omit to create without VPC connectivity and attach one later via `POST /api/v1/databases/{database_id}/vpc`.
 	VpcID *openapi_types.UUID `json:"vpc_id,omitempty"`
 }
+
+// CreateDatabaseRequestBackupRetentionDays Automated backup retention window in days for paid PostgreSQL, MySQL, Valkey, and ClickHouse databases (`7` days is included at $0; `14`/`30`/`60`/`90` are billed per GB of `storage_gb`). Omit for defaults (`7` paid, `3` free, `0` Kafka).
+type CreateDatabaseRequestBackupRetentionDays int
 
 // CreateDatabaseRequestRegion Data center region
 type CreateDatabaseRequestRegion string
@@ -5312,6 +5534,12 @@ type CreateVolumeRequestVolumeType string
 
 // Database A managed database instance. The private endpoint `{database_id}.db.raffusercloud.com` lives inside the attached VPC; public access is optional. TLS is always required.
 type Database struct {
+	// BackupRetentionDays Automated backup retention window in days (`0` for Kafka, `3` on the free plan, or `7`, `14`, `30`, `60`, `90` on paid plans).
+	BackupRetentionDays *int `json:"backup_retention_days,omitempty"`
+
+	// BackupRetentionGrandfathered True for legacy paid databases created before configurable retention that keep 30-day backups at $0/mo until retention is changed.
+	BackupRetentionGrandfathered *bool `json:"backup_retention_grandfathered,omitempty"`
+
 	// BillingType Billing type for this database
 	BillingType *DatabaseBillingType `json:"billing_type,omitempty"`
 
@@ -5333,6 +5561,9 @@ type Database struct {
 
 	// EngineVersion Engine major version
 	EngineVersion *string `json:"engine_version,omitempty"`
+
+	// ExpiresAt Auto-delete timestamp (RFC 3339) for expiring temporary clones. Empty or omitted on permanent databases.
+	ExpiresAt *string `json:"expires_at,omitempty"`
 
 	// HaEnabled High availability: copies on separate servers that take over automatically on failure. PostgreSQL and Valkey run a primary and a standby, ClickHouse two replicas, MySQL a 3-node cluster, Kafka 3 brokers. Adds 70% of the plan price for PostgreSQL, Valkey and ClickHouse, 140% for MySQL and Kafka (`ha_pricing` in `GET /api/v1/databases/plans`).
 	HaEnabled *bool `json:"ha_enabled,omitempty"`
@@ -5372,6 +5603,9 @@ type Database struct {
 
 	// Name Display name
 	Name *string `json:"name,omitempty"`
+
+	// ParentDatabaseID Short `database_id` of the source instance if this database was created as a clone.
+	ParentDatabaseID *string `json:"parent_database_id,omitempty"`
 
 	// Plan The plan this database runs on, with its size. It is the database's own plan, also when that plan is no longer offered:
 	// a free database created before the 0.5 vCPU free plan keeps 1 vCPU and 1 GB. Use it, not the plan list, to show a database's size.
@@ -5509,6 +5743,64 @@ type DatabaseBackupBackupType string
 // DatabaseBackupStatus Only `completed` backups are restorable
 type DatabaseBackupStatus string
 
+// DatabaseBackupExport defines model for DatabaseBackupExport.
+type DatabaseBackupExport struct {
+	// BackupID Source backup ID when exporting a discrete backup (Valkey or ClickHouse); empty for live logical dumps
+	BackupID *string `json:"backup_id,omitempty"`
+
+	// CompletedAt RFC 3339 completion time (empty while running)
+	CompletedAt *string `json:"completed_at,omitempty"`
+
+	// CreatedAt RFC 3339 creation time
+	CreatedAt *string `json:"created_at,omitempty"`
+
+	// DatabaseID Database this export belongs to
+	DatabaseID *openapi_types.UUID         `json:"database_id,omitempty"`
+	Engine     *DatabaseBackupExportEngine `json:"engine,omitempty"`
+
+	// Error Plain error message when status is `failed`
+	Error *string `json:"error,omitempty"`
+
+	// ExpiresAt RFC 3339 expiry time (24 hours after creation)
+	ExpiresAt *string `json:"expires_at,omitempty"`
+	Filename  *string `json:"filename,omitempty"`
+
+	// Format `pg_dump` = PostgreSQL custom dump (`.dump`); `mysqldump` = gzipped MySQL SQL dump (`.sql.gz`); `rdb` = Valkey RDB snapshot (`.rdb`); `clickhouse_tar` = packed ClickHouse backup (`.tar.gz`)
+	Format *DatabaseBackupExportFormat `json:"format,omitempty"`
+
+	// ID Export identifier
+	ID *openapi_types.UUID `json:"id,omitempty"`
+
+	// SizeBytes Final file size in bytes (0 while running)
+	SizeBytes *int                        `json:"size_bytes,omitempty"`
+	Status    *DatabaseBackupExportStatus `json:"status,omitempty"`
+}
+
+// DatabaseBackupExportEngine defines model for DatabaseBackupExport.Engine.
+type DatabaseBackupExportEngine string
+
+// DatabaseBackupExportFormat `pg_dump` = PostgreSQL custom dump (`.dump`); `mysqldump` = gzipped MySQL SQL dump (`.sql.gz`); `rdb` = Valkey RDB snapshot (`.rdb`); `clickhouse_tar` = packed ClickHouse backup (`.tar.gz`)
+type DatabaseBackupExportFormat string
+
+// DatabaseBackupExportStatus defines model for DatabaseBackupExport.Status.
+type DatabaseBackupExportStatus string
+
+// DatabaseBackupRetentionPricing Automated backup retention tier and per-GB pricing for one engine.
+type DatabaseBackupRetentionPricing struct {
+	// Engine Database engine identifier. Defaults to `postgres` on create; the live catalog (including availability and versions) is `GET /api/v1/databases/engines`.
+	Engine *DatabaseEngine `json:"engine,omitempty"`
+
+	// PricePerGbHour Hourly pay-as-you-go surcharge per GB of provisioned disk
+	PricePerGbHour *float32 `json:"price_per_gb_hour,omitempty"`
+
+	// PricePerGbMonth Monthly surcharge per GB of provisioned disk (`storage_gb`)
+	PricePerGbMonth *float32                                     `json:"price_per_gb_month,omitempty"`
+	RetentionDays   *DatabaseBackupRetentionPricingRetentionDays `json:"retention_days,omitempty"`
+}
+
+// DatabaseBackupRetentionPricingRetentionDays defines model for DatabaseBackupRetentionPricing.RetentionDays.
+type DatabaseBackupRetentionPricingRetentionDays int
+
 // DatabaseBrowseResult defines model for DatabaseBrowseResult.
 type DatabaseBrowseResult struct {
 	Columns *[]string                 `json:"columns,omitempty"`
@@ -5631,6 +5923,11 @@ type DatabaseEngineInfo struct {
 
 // DatabaseExtension A PostgreSQL extension from the allowlist.
 type DatabaseExtension struct {
+	// AvailableVersion Default version shipped by this instance's PostgreSQL image
+	AvailableVersion *string `json:"available_version,omitempty"`
+
+	// Curated Hand-picked extension surfaced at the top of the list
+	Curated     *bool   `json:"curated,omitempty"`
 	Description *string `json:"description,omitempty"`
 	DisplayName *string `json:"display_name,omitempty"`
 
@@ -5640,8 +5937,20 @@ type DatabaseExtension struct {
 	// Name Extension name, used with `POST /api/v1/databases/{database_id}/extensions`
 	Name *string `json:"name,omitempty"`
 
+	// UpdateAvailable True when installed version differs from `available_version`
+	UpdateAvailable *bool `json:"update_available,omitempty"`
+
 	// Version Installed version (empty when not installed)
 	Version *string `json:"version,omitempty"`
+}
+
+// DatabaseExtensionCatalogItem Extension metadata and default version across supported PostgreSQL major lines.
+type DatabaseExtensionCatalogItem struct {
+	Curated         *bool              `json:"curated,omitempty"`
+	Description     *string            `json:"description,omitempty"`
+	DisplayName     *string            `json:"display_name,omitempty"`
+	Name            *string            `json:"name,omitempty"`
+	VersionsByMajor *map[string]string `json:"versions_by_major,omitempty"`
 }
 
 // DatabaseHAPricing High availability pricing for one engine. A plan with high availability costs `price_per_month * (1 + price_multiplier)`.
@@ -5834,6 +6143,9 @@ type DatabaseMetrics struct {
 
 	// StorageDataBytes Part of `storage_used_bytes` taken by data. `-1` when not measured
 	StorageDataBytes *int `json:"storage_data_bytes,omitempty"`
+
+	// StorageFullAt When storage reaches 95% of the plan at the speed of the last 24 hours (RFC 3339). Given from 80% of the plan until the database is read-only. Empty when storage is not growing or the day is more than 30 days away
+	StorageFullAt *string `json:"storage_full_at,omitempty"`
 
 	// StorageLogBytes Part of `storage_used_bytes` taken by the write-ahead or binary log. `-1` when not measured
 	StorageLogBytes *int `json:"storage_log_bytes,omitempty"`
@@ -7009,6 +7321,57 @@ type Member struct {
 // - `suspended` — temporarily disabled by an admin
 type MemberStatus string
 
+// NotificationEmailCategory A kind of email
+type NotificationEmailCategory string
+
+// NotificationEmailRoute defines model for NotificationEmailRoute.
+type NotificationEmailRoute struct {
+	// BillingEmail For `billing`, the account's billing email, which always gets invoices and payment problems; empty otherwise
+	BillingEmail *string `json:"billing_email,omitempty"`
+
+	// Category A kind of email
+	Category *NotificationEmailCategory `json:"category,omitempty"`
+
+	// Customised true once someone changed this kind; false while it follows its default rule
+	Customised  *bool   `json:"customised,omitempty"`
+	Description *string `json:"description,omitempty"`
+
+	// Emails Extra addresses outside the team
+	Emails *[]struct {
+		// Confirmed false until the link in the confirm email is opened; an unconfirmed address gets nothing
+		Confirmed *bool   `json:"confirmed,omitempty"`
+		Email     *string `json:"email,omitempty"`
+	} `json:"emails,omitempty"`
+
+	// HasOptional true when this kind has optional emails that a member's own settings decide while the row is unchanged
+	HasOptional *bool `json:"has_optional,omitempty"`
+
+	// KeepsPerson true when at least one member must stay (`billing`, `security`)
+	KeepsPerson *bool   `json:"keeps_person,omitempty"`
+	Label       *string `json:"label,omitempty"`
+
+	// ProjectBased true when a member gets these only for projects they can open
+	ProjectBased *bool `json:"project_based,omitempty"`
+
+	// UserIds The members who get this kind of email
+	UserIds *[]openapi_types.UUID `json:"user_ids,omitempty"`
+}
+
+// NotificationEmailRoutes defines model for NotificationEmailRoutes.
+type NotificationEmailRoutes struct {
+	Categories *[]NotificationEmailRoute `json:"categories,omitempty"`
+
+	// People Account members by join date, then members of projects only
+	People *[]struct {
+		// AccountRole The member's account role, such as `owner`, `admin` or `billing`; empty for a member of projects only
+		AccountRole *string             `json:"account_role,omitempty"`
+		Email       *string             `json:"email,omitempty"`
+		Name        *string             `json:"name,omitempty"`
+		UserID      *openapi_types.UUID `json:"user_id,omitempty"`
+	} `json:"people,omitempty"`
+	Success *bool `json:"success,omitempty"`
+}
+
 // Permission defines model for Permission.
 type Permission struct {
 	Category    string          `json:"category"`
@@ -7375,13 +7738,16 @@ type ScaleAppServiceRequestAutoscalingMetric string
 
 // ScaleDatabaseRequest defines model for ScaleDatabaseRequest.
 type ScaleDatabaseRequest struct {
+	// BackupRetentionDays New automated backup retention window in days (paid PostgreSQL, MySQL, Valkey, ClickHouse only). Applied with zero downtime.
+	BackupRetentionDays *ScaleDatabaseRequestBackupRetentionDays `json:"backup_retention_days,omitempty"`
+
 	// HasHa Desired high availability state. Only applied when `set_ha` is `true`.
 	HasHa *bool `json:"has_ha,omitempty"`
 
 	// PlanID New plan ID (same engine). Omit or `0` to keep the current plan.
 	PlanID *int `json:"plan_id,omitempty"`
 
-	// ReplicaCount Desired read replica count. Always applied — pass your current count when not changing it. PostgreSQL only.
+	// ReplicaCount Desired read replica count. Omit (or `-1`) to leave unchanged. PostgreSQL only.
 	ReplicaCount *int `json:"replica_count,omitempty"`
 
 	// SetHa Set to `true` to apply the `has_ha` value. When `false` or omitted, high availability is unchanged.
@@ -7390,6 +7756,9 @@ type ScaleDatabaseRequest struct {
 	// StorageGb New storage size in GB. Grows only — never below the plan's included allotment. Omit or `0` to keep the current size.
 	StorageGb *int `json:"storage_gb,omitempty"`
 }
+
+// ScaleDatabaseRequestBackupRetentionDays New automated backup retention window in days (paid PostgreSQL, MySQL, Valkey, ClickHouse only). Applied with zero downtime.
+type ScaleDatabaseRequestBackupRetentionDays int
 
 // SecurityGroup A security group — a named set of inbound/outbound rules that can be attached to VM NICs.
 type SecurityGroup struct {
@@ -7517,6 +7886,15 @@ type SetDatabaseMaintenanceWindowRequest struct {
 type SetFirewallTagsRequest struct {
 	// TagIds The firewall's tags after the call. Tags left out are unlinked; `[]` unlinks every tag.
 	TagIds []openapi_types.UUID `json:"tag_ids"`
+}
+
+// SetNotificationEmailRoutesRequest defines model for SetNotificationEmailRoutesRequest.
+type SetNotificationEmailRoutesRequest struct {
+	// Emails Extra addresses outside the team. Replaces the current list; a new address gets a confirm email.
+	Emails *[]openapi_types.Email `json:"emails,omitempty"`
+
+	// UserIds The members who get this kind of email. Replaces the current list.
+	UserIds []openapi_types.UUID `json:"user_ids"`
 }
 
 // SetVMConsolePolicyRequest defines model for SetVMConsolePolicyRequest.
@@ -7739,10 +8117,19 @@ type UpdateBackupScheduleRequestDayOfWeek string
 // UpdateBackupScheduleRequestType defines model for UpdateBackupScheduleRequest.Type.
 type UpdateBackupScheduleRequestType string
 
-// UpdateDatabaseRequest defines model for UpdateDatabaseRequest.
+// UpdateDatabaseRequest Provide at least one of `name`, `ttl_hours`, `expires_at`, or `clear_expiry`.
 type UpdateDatabaseRequest struct {
+	// ClearExpiry Set to `true` to promote a temporary clone to a permanent database with nightly backups
+	ClearExpiry *bool `json:"clear_expiry,omitempty"`
+
+	// ExpiresAt Explicit auto-delete timestamp (RFC 3339, at least 1 minute and at most 30 days ahead; clones only)
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
 	// Name New display name
-	Name string `json:"name"`
+	Name *string `json:"name,omitempty"`
+
+	// TTLHours Reset clone auto-delete lifetime to `ttl_hours` hours from now (clones only)
+	TTLHours *int `json:"ttl_hours,omitempty"`
 }
 
 // UpdateFunctionRequest All fields optional — only provided fields change.
@@ -8628,6 +9015,12 @@ type CreateDatabaseParams struct {
 	XProjectID ProjectIDHeader `json:"X-Project-ID"`
 }
 
+// ListDatabaseExtensionCatalogParams defines parameters for ListDatabaseExtensionCatalog.
+type ListDatabaseExtensionCatalogParams struct {
+	// Engine Database engine identifier (defaults to `postgres`)
+	Engine *string `form:"engine,omitempty" json:"engine,omitempty"`
+}
+
 // ListDatabasePlansParams defines parameters for ListDatabasePlans.
 type ListDatabasePlansParams struct {
 	// Engine Filter plans by engine
@@ -8635,6 +9028,12 @@ type ListDatabasePlansParams struct {
 
 	// DatabaseID A database of yours that you want to move to another plan. `ha_available` is then worked out for that database, without counting the room its own copies use.
 	DatabaseID *string `form:"database_id,omitempty" json:"database_id,omitempty"`
+}
+
+// CreateDatabaseBackupExportJSONBody defines parameters for CreateDatabaseBackupExport.
+type CreateDatabaseBackupExportJSONBody struct {
+	// BackupID Required for ClickHouse; optional for Valkey (defaults to latest completed snapshot); ignored for PostgreSQL and MySQL live dumps.
+	BackupID *openapi_types.UUID `json:"backup_id,omitempty"`
 }
 
 // GetDatabaseConnectionParams defines parameters for GetDatabaseConnection.
@@ -9613,8 +10012,14 @@ type CreateDatabaseJSONRequestBody = CreateDatabaseRequest
 // UpdateDatabaseJSONRequestBody defines body for UpdateDatabase for application/json ContentType.
 type UpdateDatabaseJSONRequestBody = UpdateDatabaseRequest
 
+// CreateDatabaseBackupExportJSONRequestBody defines body for CreateDatabaseBackupExport for application/json ContentType.
+type CreateDatabaseBackupExportJSONRequestBody CreateDatabaseBackupExportJSONBody
+
 // BrowseDatabaseJSONRequestBody defines body for BrowseDatabase for application/json ContentType.
 type BrowseDatabaseJSONRequestBody = BrowseDatabaseRequest
+
+// CloneDatabaseJSONRequestBody defines body for CloneDatabase for application/json ContentType.
+type CloneDatabaseJSONRequestBody = CloneDatabaseRequest
 
 // RunDatabaseQueryJSONRequestBody defines body for RunDatabaseQuery for application/json ContentType.
 type RunDatabaseQueryJSONRequestBody = RunDatabaseQueryRequest
@@ -9717,6 +10122,9 @@ type AddMemberJSONRequestBody = AddMemberRequest
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = UpdateMemberRequest
+
+// SetNotificationEmailRoutesJSONRequestBody defines body for SetNotificationEmailRoutes for application/json ContentType.
+type SetNotificationEmailRoutesJSONRequestBody = SetNotificationEmailRoutesRequest
 
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = CreateProjectRequest
@@ -10129,6 +10537,9 @@ type ClientInterface interface {
 	// ListDatabaseEngines request
 	ListDatabaseEngines(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListDatabaseExtensionCatalog request
+	ListDatabaseExtensionCatalog(ctx context.Context, params *ListDatabaseExtensionCatalogParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListDatabasePlans request
 	ListDatabasePlans(ctx context.Context, params *ListDatabasePlansParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -10149,10 +10560,26 @@ type ClientInterface interface {
 	// CreateDatabaseBackup request
 	CreateDatabaseBackup(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListDatabaseBackupExports request
+	ListDatabaseBackupExports(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateDatabaseBackupExportWithBody request with any body
+	CreateDatabaseBackupExportWithBody(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateDatabaseBackupExport(ctx context.Context, databaseID DatabaseIDPath, body CreateDatabaseBackupExportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetDatabaseBackupExportDownload request
+	GetDatabaseBackupExportDownload(ctx context.Context, databaseID DatabaseIDPath, exportID openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// BrowseDatabaseWithBody request with any body
 	BrowseDatabaseWithBody(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	BrowseDatabase(ctx context.Context, databaseID DatabaseIDPath, body BrowseDatabaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CloneDatabaseWithBody request with any body
+	CloneDatabaseWithBody(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CloneDatabase(ctx context.Context, databaseID DatabaseIDPath, body CloneDatabaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetDatabaseConnection request
 	GetDatabaseConnection(ctx context.Context, databaseID DatabaseIDPath, params *GetDatabaseConnectionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -10545,6 +10972,17 @@ type ClientInterface interface {
 	UpdateMemberWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	UpdateMember(ctx context.Context, id openapi_types.UUID, body UpdateMemberJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListNotificationEmailRoutes request
+	ListNotificationEmailRoutes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ResetNotificationEmailRoutes request
+	ResetNotificationEmailRoutes(ctx context.Context, category NotificationEmailCategory, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetNotificationEmailRoutesWithBody request with any body
+	SetNotificationEmailRoutesWithBody(ctx context.Context, category NotificationEmailCategory, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SetNotificationEmailRoutes(ctx context.Context, category NotificationEmailCategory, body SetNotificationEmailRoutesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListPermissions request
 	ListPermissions(ctx context.Context, params *ListPermissionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -11882,6 +12320,18 @@ func (c *Client) ListDatabaseEngines(ctx context.Context, reqEditors ...RequestE
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListDatabaseExtensionCatalog(ctx context.Context, params *ListDatabaseExtensionCatalogParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDatabaseExtensionCatalogRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListDatabasePlans(ctx context.Context, params *ListDatabasePlansParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListDatabasePlansRequest(c.Server, params)
 	if err != nil {
@@ -11966,6 +12416,54 @@ func (c *Client) CreateDatabaseBackup(ctx context.Context, databaseID DatabaseID
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListDatabaseBackupExports(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDatabaseBackupExportsRequest(c.Server, databaseID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateDatabaseBackupExportWithBody(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateDatabaseBackupExportRequestWithBody(c.Server, databaseID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateDatabaseBackupExport(ctx context.Context, databaseID DatabaseIDPath, body CreateDatabaseBackupExportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateDatabaseBackupExportRequest(c.Server, databaseID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetDatabaseBackupExportDownload(ctx context.Context, databaseID DatabaseIDPath, exportID openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDatabaseBackupExportDownloadRequest(c.Server, databaseID, exportID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) BrowseDatabaseWithBody(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBrowseDatabaseRequestWithBody(c.Server, databaseID, contentType, body)
 	if err != nil {
@@ -11980,6 +12478,30 @@ func (c *Client) BrowseDatabaseWithBody(ctx context.Context, databaseID Database
 
 func (c *Client) BrowseDatabase(ctx context.Context, databaseID DatabaseIDPath, body BrowseDatabaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBrowseDatabaseRequest(c.Server, databaseID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CloneDatabaseWithBody(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCloneDatabaseRequestWithBody(c.Server, databaseID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CloneDatabase(ctx context.Context, databaseID DatabaseIDPath, body CloneDatabaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCloneDatabaseRequest(c.Server, databaseID, body)
 	if err != nil {
 		return nil, err
 	}
@@ -13684,6 +14206,54 @@ func (c *Client) UpdateMemberWithBody(ctx context.Context, id openapi_types.UUID
 
 func (c *Client) UpdateMember(ctx context.Context, id openapi_types.UUID, body UpdateMemberJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMemberRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListNotificationEmailRoutes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListNotificationEmailRoutesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ResetNotificationEmailRoutes(ctx context.Context, category NotificationEmailCategory, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResetNotificationEmailRoutesRequest(c.Server, category)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetNotificationEmailRoutesWithBody(ctx context.Context, category NotificationEmailCategory, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetNotificationEmailRoutesRequestWithBody(c.Server, category, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetNotificationEmailRoutes(ctx context.Context, category NotificationEmailCategory, body SetNotificationEmailRoutesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetNotificationEmailRoutesRequest(c.Server, category, body)
 	if err != nil {
 		return nil, err
 	}
@@ -18252,6 +18822,55 @@ func NewListDatabaseEnginesRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListDatabaseExtensionCatalogRequest generates requests for ListDatabaseExtensionCatalog
+func NewListDatabaseExtensionCatalogRequest(server string, params *ListDatabaseExtensionCatalogParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/databases/extensions")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Engine != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "engine", *params.Engine, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListDatabasePlansRequest generates requests for ListDatabasePlans
 func NewListDatabasePlansRequest(server string, params *ListDatabasePlansParams) (*http.Request, error) {
 	var err error
@@ -18500,6 +19119,128 @@ func NewCreateDatabaseBackupRequest(server string, databaseID DatabaseIDPath) (*
 	return req, nil
 }
 
+// NewListDatabaseBackupExportsRequest generates requests for ListDatabaseBackupExports
+func NewListDatabaseBackupExportsRequest(server string, databaseID DatabaseIDPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "database_id", databaseID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/databases/%s/backups/exports", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateDatabaseBackupExportRequest calls the generic CreateDatabaseBackupExport builder with application/json body
+func NewCreateDatabaseBackupExportRequest(server string, databaseID DatabaseIDPath, body CreateDatabaseBackupExportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateDatabaseBackupExportRequestWithBody(server, databaseID, "application/json", bodyReader)
+}
+
+// NewCreateDatabaseBackupExportRequestWithBody generates requests for CreateDatabaseBackupExport with any type of body
+func NewCreateDatabaseBackupExportRequestWithBody(server string, databaseID DatabaseIDPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "database_id", databaseID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/databases/%s/backups/exports", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetDatabaseBackupExportDownloadRequest generates requests for GetDatabaseBackupExportDownload
+func NewGetDatabaseBackupExportDownloadRequest(server string, databaseID DatabaseIDPath, exportID openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "database_id", databaseID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "export_id", exportID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/databases/%s/backups/exports/%s/download", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewBrowseDatabaseRequest calls the generic BrowseDatabase builder with application/json body
 func NewBrowseDatabaseRequest(server string, databaseID DatabaseIDPath, body BrowseDatabaseJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -18528,6 +19269,53 @@ func NewBrowseDatabaseRequestWithBody(server string, databaseID DatabaseIDPath, 
 	}
 
 	operationPath := fmt.Sprintf("/api/v1/databases/%s/browse", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewCloneDatabaseRequest calls the generic CloneDatabase builder with application/json body
+func NewCloneDatabaseRequest(server string, databaseID DatabaseIDPath, body CloneDatabaseJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCloneDatabaseRequestWithBody(server, databaseID, "application/json", bodyReader)
+}
+
+// NewCloneDatabaseRequestWithBody generates requests for CloneDatabase with any type of body
+func NewCloneDatabaseRequestWithBody(server string, databaseID DatabaseIDPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "database_id", databaseID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/databases/%s/clone", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -23659,6 +24447,114 @@ func NewUpdateMemberRequestWithBody(server string, id openapi_types.UUID, conten
 	}
 
 	req, err := http.NewRequest("PATCH", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListNotificationEmailRoutesRequest generates requests for ListNotificationEmailRoutes
+func NewListNotificationEmailRoutesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/notifications/routes")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewResetNotificationEmailRoutesRequest generates requests for ResetNotificationEmailRoutes
+func NewResetNotificationEmailRoutesRequest(server string, category NotificationEmailCategory) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "category", category, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/notifications/routes/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetNotificationEmailRoutesRequest calls the generic SetNotificationEmailRoutes builder with application/json body
+func NewSetNotificationEmailRoutesRequest(server string, category NotificationEmailCategory, body SetNotificationEmailRoutesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetNotificationEmailRoutesRequestWithBody(server, category, "application/json", bodyReader)
+}
+
+// NewSetNotificationEmailRoutesRequestWithBody generates requests for SetNotificationEmailRoutes with any type of body
+func NewSetNotificationEmailRoutesRequestWithBody(server string, category NotificationEmailCategory, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "category", category, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/notifications/routes/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -29183,6 +30079,9 @@ type ClientWithResponsesInterface interface {
 	// ListDatabaseEnginesWithResponse request
 	ListDatabaseEnginesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListDatabaseEnginesResponse, error)
 
+	// ListDatabaseExtensionCatalogWithResponse request
+	ListDatabaseExtensionCatalogWithResponse(ctx context.Context, params *ListDatabaseExtensionCatalogParams, reqEditors ...RequestEditorFn) (*ListDatabaseExtensionCatalogResponse, error)
+
 	// ListDatabasePlansWithResponse request
 	ListDatabasePlansWithResponse(ctx context.Context, params *ListDatabasePlansParams, reqEditors ...RequestEditorFn) (*ListDatabasePlansResponse, error)
 
@@ -29203,10 +30102,26 @@ type ClientWithResponsesInterface interface {
 	// CreateDatabaseBackupWithResponse request
 	CreateDatabaseBackupWithResponse(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*CreateDatabaseBackupResponse, error)
 
+	// ListDatabaseBackupExportsWithResponse request
+	ListDatabaseBackupExportsWithResponse(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*ListDatabaseBackupExportsResponse, error)
+
+	// CreateDatabaseBackupExportWithBodyWithResponse request with any body
+	CreateDatabaseBackupExportWithBodyWithResponse(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateDatabaseBackupExportResponse, error)
+
+	CreateDatabaseBackupExportWithResponse(ctx context.Context, databaseID DatabaseIDPath, body CreateDatabaseBackupExportJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateDatabaseBackupExportResponse, error)
+
+	// GetDatabaseBackupExportDownloadWithResponse request
+	GetDatabaseBackupExportDownloadWithResponse(ctx context.Context, databaseID DatabaseIDPath, exportID openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetDatabaseBackupExportDownloadResponse, error)
+
 	// BrowseDatabaseWithBodyWithResponse request with any body
 	BrowseDatabaseWithBodyWithResponse(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BrowseDatabaseResponse, error)
 
 	BrowseDatabaseWithResponse(ctx context.Context, databaseID DatabaseIDPath, body BrowseDatabaseJSONRequestBody, reqEditors ...RequestEditorFn) (*BrowseDatabaseResponse, error)
+
+	// CloneDatabaseWithBodyWithResponse request with any body
+	CloneDatabaseWithBodyWithResponse(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CloneDatabaseResponse, error)
+
+	CloneDatabaseWithResponse(ctx context.Context, databaseID DatabaseIDPath, body CloneDatabaseJSONRequestBody, reqEditors ...RequestEditorFn) (*CloneDatabaseResponse, error)
 
 	// GetDatabaseConnectionWithResponse request
 	GetDatabaseConnectionWithResponse(ctx context.Context, databaseID DatabaseIDPath, params *GetDatabaseConnectionParams, reqEditors ...RequestEditorFn) (*GetDatabaseConnectionResponse, error)
@@ -29599,6 +30514,17 @@ type ClientWithResponsesInterface interface {
 	UpdateMemberWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMemberResponse, error)
 
 	UpdateMemberWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateMemberJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMemberResponse, error)
+
+	// ListNotificationEmailRoutesWithResponse request
+	ListNotificationEmailRoutesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListNotificationEmailRoutesResponse, error)
+
+	// ResetNotificationEmailRoutesWithResponse request
+	ResetNotificationEmailRoutesWithResponse(ctx context.Context, category NotificationEmailCategory, reqEditors ...RequestEditorFn) (*ResetNotificationEmailRoutesResponse, error)
+
+	// SetNotificationEmailRoutesWithBodyWithResponse request with any body
+	SetNotificationEmailRoutesWithBodyWithResponse(ctx context.Context, category NotificationEmailCategory, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetNotificationEmailRoutesResponse, error)
+
+	SetNotificationEmailRoutesWithResponse(ctx context.Context, category NotificationEmailCategory, body SetNotificationEmailRoutesJSONRequestBody, reqEditors ...RequestEditorFn) (*SetNotificationEmailRoutesResponse, error)
 
 	// ListPermissionsWithResponse request
 	ListPermissionsWithResponse(ctx context.Context, params *ListPermissionsParams, reqEditors ...RequestEditorFn) (*ListPermissionsResponse, error)
@@ -31693,15 +32619,44 @@ func (r ListDatabaseEnginesResponse) StatusCode() int {
 	return 0
 }
 
+type ListDatabaseExtensionCatalogResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Engine     *string                         `json:"engine,omitempty"`
+		Extensions *[]DatabaseExtensionCatalogItem `json:"extensions,omitempty"`
+		Majors     *[]string                       `json:"majors,omitempty"`
+		Success    *bool                           `json:"success,omitempty"`
+	}
+	JSON401 *Unauthorized
+}
+
+// Status returns HTTPResponse.Status
+func (r ListDatabaseExtensionCatalogResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListDatabaseExtensionCatalogResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ListDatabasePlansResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		HaPricing      *[]DatabaseHAPricing      `json:"ha_pricing,omitempty"`
-		Plans          *[]DatabasePricingPlan    `json:"plans,omitempty"`
-		ReplicaPricing *[]DatabaseReplicaPricing `json:"replica_pricing,omitempty"`
-		StoragePricing *[]DatabaseStoragePricing `json:"storage_pricing,omitempty"`
-		Success        *bool                     `json:"success,omitempty"`
+		BackupRetentionPricing *[]DatabaseBackupRetentionPricing `json:"backup_retention_pricing,omitempty"`
+		HaPricing              *[]DatabaseHAPricing              `json:"ha_pricing,omitempty"`
+		Plans                  *[]DatabasePricingPlan            `json:"plans,omitempty"`
+		ReplicaPricing         *[]DatabaseReplicaPricing         `json:"replica_pricing,omitempty"`
+		StoragePricing         *[]DatabaseStoragePricing         `json:"storage_pricing,omitempty"`
+		Success                *bool                             `json:"success,omitempty"`
 	}
 	JSON401 *Unauthorized
 }
@@ -31858,6 +32813,98 @@ func (r CreateDatabaseBackupResponse) StatusCode() int {
 	return 0
 }
 
+type ListDatabaseBackupExportsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Exports *[]DatabaseBackupExport `json:"exports,omitempty"`
+		Success *bool                   `json:"success,omitempty"`
+	}
+	JSON401 *Unauthorized
+	JSON404 *NotFound
+}
+
+// Status returns HTTPResponse.Status
+func (r ListDatabaseBackupExportsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListDatabaseBackupExportsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type CreateDatabaseBackupExportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		// DownloadExpiresAt RFC 3339 expiry time of `download_url`
+		DownloadExpiresAt *string `json:"download_expires_at,omitempty"`
+
+		// DownloadURL Present immediately for Valkey `.rdb` exports (15-minute signed HTTPS URL)
+		DownloadURL *string               `json:"download_url,omitempty"`
+		Export      *DatabaseBackupExport `json:"export,omitempty"`
+		Success     *bool                 `json:"success,omitempty"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON404 *NotFound
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateDatabaseBackupExportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateDatabaseBackupExportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetDatabaseBackupExportDownloadResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// DownloadExpiresAt RFC 3339 expiry time of `download_url`
+		DownloadExpiresAt *string `json:"download_expires_at,omitempty"`
+
+		// DownloadURL 15-minute signed HTTPS URL with `Content-Disposition: attachment`
+		DownloadURL *string               `json:"download_url,omitempty"`
+		Export      *DatabaseBackupExport `json:"export,omitempty"`
+		Success     *bool                 `json:"success,omitempty"`
+	}
+	JSON401 *Unauthorized
+	JSON404 *NotFound
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDatabaseBackupExportDownloadResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDatabaseBackupExportDownloadResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type BrowseDatabaseResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -31897,6 +32944,34 @@ func (r BrowseDatabaseResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r BrowseDatabaseResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type CloneDatabaseResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		// Database A managed database instance. The private endpoint `{database_id}.db.raffusercloud.com` lives inside the attached VPC; public access is optional. TLS is always required.
+		Database *Database `json:"database,omitempty"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON404 *NotFound
+}
+
+// Status returns HTTPResponse.Status
+func (r CloneDatabaseResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CloneDatabaseResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -32324,6 +33399,9 @@ type GetDatabaseMetricsResponse struct {
 
 		// StorageDataBytes Part of `storage_used_bytes` taken by data. `-1` when not measured
 		StorageDataBytes *int `json:"storage_data_bytes,omitempty"`
+
+		// StorageFullAt When storage reaches 95% of the plan at the speed of the last 24 hours (RFC 3339). Given from 80% of the plan until the database is read-only. Empty when storage is not growing or the day is more than 30 days away
+		StorageFullAt *string `json:"storage_full_at,omitempty"`
 
 		// StorageLogBytes Part of `storage_used_bytes` taken by the write-ahead or binary log. `-1` when not measured
 		StorageLogBytes *int `json:"storage_log_bytes,omitempty"`
@@ -35020,6 +36098,77 @@ func (r UpdateMemberResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r UpdateMemberResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListNotificationEmailRoutesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *NotificationEmailRoutes
+	JSON401      *Unauthorized
+}
+
+// Status returns HTTPResponse.Status
+func (r ListNotificationEmailRoutesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListNotificationEmailRoutesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ResetNotificationEmailRoutesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *NotificationEmailRoutes
+	JSON400      *Error
+	JSON401      *Unauthorized
+}
+
+// Status returns HTTPResponse.Status
+func (r ResetNotificationEmailRoutesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ResetNotificationEmailRoutesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SetNotificationEmailRoutesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *NotificationEmailRoutes
+	JSON400      *Error
+	JSON401      *Unauthorized
+}
+
+// Status returns HTTPResponse.Status
+func (r SetNotificationEmailRoutesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetNotificationEmailRoutesResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -38485,6 +39634,15 @@ func (c *ClientWithResponses) ListDatabaseEnginesWithResponse(ctx context.Contex
 	return ParseListDatabaseEnginesResponse(rsp)
 }
 
+// ListDatabaseExtensionCatalogWithResponse request returning *ListDatabaseExtensionCatalogResponse
+func (c *ClientWithResponses) ListDatabaseExtensionCatalogWithResponse(ctx context.Context, params *ListDatabaseExtensionCatalogParams, reqEditors ...RequestEditorFn) (*ListDatabaseExtensionCatalogResponse, error) {
+	rsp, err := c.ListDatabaseExtensionCatalog(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListDatabaseExtensionCatalogResponse(rsp)
+}
+
 // ListDatabasePlansWithResponse request returning *ListDatabasePlansResponse
 func (c *ClientWithResponses) ListDatabasePlansWithResponse(ctx context.Context, params *ListDatabasePlansParams, reqEditors ...RequestEditorFn) (*ListDatabasePlansResponse, error) {
 	rsp, err := c.ListDatabasePlans(ctx, params, reqEditors...)
@@ -38547,6 +39705,41 @@ func (c *ClientWithResponses) CreateDatabaseBackupWithResponse(ctx context.Conte
 	return ParseCreateDatabaseBackupResponse(rsp)
 }
 
+// ListDatabaseBackupExportsWithResponse request returning *ListDatabaseBackupExportsResponse
+func (c *ClientWithResponses) ListDatabaseBackupExportsWithResponse(ctx context.Context, databaseID DatabaseIDPath, reqEditors ...RequestEditorFn) (*ListDatabaseBackupExportsResponse, error) {
+	rsp, err := c.ListDatabaseBackupExports(ctx, databaseID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListDatabaseBackupExportsResponse(rsp)
+}
+
+// CreateDatabaseBackupExportWithBodyWithResponse request with arbitrary body returning *CreateDatabaseBackupExportResponse
+func (c *ClientWithResponses) CreateDatabaseBackupExportWithBodyWithResponse(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateDatabaseBackupExportResponse, error) {
+	rsp, err := c.CreateDatabaseBackupExportWithBody(ctx, databaseID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateDatabaseBackupExportResponse(rsp)
+}
+
+func (c *ClientWithResponses) CreateDatabaseBackupExportWithResponse(ctx context.Context, databaseID DatabaseIDPath, body CreateDatabaseBackupExportJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateDatabaseBackupExportResponse, error) {
+	rsp, err := c.CreateDatabaseBackupExport(ctx, databaseID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateDatabaseBackupExportResponse(rsp)
+}
+
+// GetDatabaseBackupExportDownloadWithResponse request returning *GetDatabaseBackupExportDownloadResponse
+func (c *ClientWithResponses) GetDatabaseBackupExportDownloadWithResponse(ctx context.Context, databaseID DatabaseIDPath, exportID openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetDatabaseBackupExportDownloadResponse, error) {
+	rsp, err := c.GetDatabaseBackupExportDownload(ctx, databaseID, exportID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDatabaseBackupExportDownloadResponse(rsp)
+}
+
 // BrowseDatabaseWithBodyWithResponse request with arbitrary body returning *BrowseDatabaseResponse
 func (c *ClientWithResponses) BrowseDatabaseWithBodyWithResponse(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BrowseDatabaseResponse, error) {
 	rsp, err := c.BrowseDatabaseWithBody(ctx, databaseID, contentType, body, reqEditors...)
@@ -38562,6 +39755,23 @@ func (c *ClientWithResponses) BrowseDatabaseWithResponse(ctx context.Context, da
 		return nil, err
 	}
 	return ParseBrowseDatabaseResponse(rsp)
+}
+
+// CloneDatabaseWithBodyWithResponse request with arbitrary body returning *CloneDatabaseResponse
+func (c *ClientWithResponses) CloneDatabaseWithBodyWithResponse(ctx context.Context, databaseID DatabaseIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CloneDatabaseResponse, error) {
+	rsp, err := c.CloneDatabaseWithBody(ctx, databaseID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCloneDatabaseResponse(rsp)
+}
+
+func (c *ClientWithResponses) CloneDatabaseWithResponse(ctx context.Context, databaseID DatabaseIDPath, body CloneDatabaseJSONRequestBody, reqEditors ...RequestEditorFn) (*CloneDatabaseResponse, error) {
+	rsp, err := c.CloneDatabase(ctx, databaseID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCloneDatabaseResponse(rsp)
 }
 
 // GetDatabaseConnectionWithResponse request returning *GetDatabaseConnectionResponse
@@ -39806,6 +41016,41 @@ func (c *ClientWithResponses) UpdateMemberWithResponse(ctx context.Context, id o
 		return nil, err
 	}
 	return ParseUpdateMemberResponse(rsp)
+}
+
+// ListNotificationEmailRoutesWithResponse request returning *ListNotificationEmailRoutesResponse
+func (c *ClientWithResponses) ListNotificationEmailRoutesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListNotificationEmailRoutesResponse, error) {
+	rsp, err := c.ListNotificationEmailRoutes(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListNotificationEmailRoutesResponse(rsp)
+}
+
+// ResetNotificationEmailRoutesWithResponse request returning *ResetNotificationEmailRoutesResponse
+func (c *ClientWithResponses) ResetNotificationEmailRoutesWithResponse(ctx context.Context, category NotificationEmailCategory, reqEditors ...RequestEditorFn) (*ResetNotificationEmailRoutesResponse, error) {
+	rsp, err := c.ResetNotificationEmailRoutes(ctx, category, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResetNotificationEmailRoutesResponse(rsp)
+}
+
+// SetNotificationEmailRoutesWithBodyWithResponse request with arbitrary body returning *SetNotificationEmailRoutesResponse
+func (c *ClientWithResponses) SetNotificationEmailRoutesWithBodyWithResponse(ctx context.Context, category NotificationEmailCategory, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetNotificationEmailRoutesResponse, error) {
+	rsp, err := c.SetNotificationEmailRoutesWithBody(ctx, category, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetNotificationEmailRoutesResponse(rsp)
+}
+
+func (c *ClientWithResponses) SetNotificationEmailRoutesWithResponse(ctx context.Context, category NotificationEmailCategory, body SetNotificationEmailRoutesJSONRequestBody, reqEditors ...RequestEditorFn) (*SetNotificationEmailRoutesResponse, error) {
+	rsp, err := c.SetNotificationEmailRoutes(ctx, category, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetNotificationEmailRoutesResponse(rsp)
 }
 
 // ListPermissionsWithResponse request returning *ListPermissionsResponse
@@ -43730,6 +44975,44 @@ func ParseListDatabaseEnginesResponse(rsp *http.Response) (*ListDatabaseEnginesR
 	return response, nil
 }
 
+// ParseListDatabaseExtensionCatalogResponse parses an HTTP response from a ListDatabaseExtensionCatalogWithResponse call
+func ParseListDatabaseExtensionCatalogResponse(rsp *http.Response) (*ListDatabaseExtensionCatalogResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListDatabaseExtensionCatalogResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Engine     *string                         `json:"engine,omitempty"`
+			Extensions *[]DatabaseExtensionCatalogItem `json:"extensions,omitempty"`
+			Majors     *[]string                       `json:"majors,omitempty"`
+			Success    *bool                           `json:"success,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListDatabasePlansResponse parses an HTTP response from a ListDatabasePlansWithResponse call
 func ParseListDatabasePlansResponse(rsp *http.Response) (*ListDatabasePlansResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -43746,11 +45029,12 @@ func ParseListDatabasePlansResponse(rsp *http.Response) (*ListDatabasePlansRespo
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			HaPricing      *[]DatabaseHAPricing      `json:"ha_pricing,omitempty"`
-			Plans          *[]DatabasePricingPlan    `json:"plans,omitempty"`
-			ReplicaPricing *[]DatabaseReplicaPricing `json:"replica_pricing,omitempty"`
-			StoragePricing *[]DatabaseStoragePricing `json:"storage_pricing,omitempty"`
-			Success        *bool                     `json:"success,omitempty"`
+			BackupRetentionPricing *[]DatabaseBackupRetentionPricing `json:"backup_retention_pricing,omitempty"`
+			HaPricing              *[]DatabaseHAPricing              `json:"ha_pricing,omitempty"`
+			Plans                  *[]DatabasePricingPlan            `json:"plans,omitempty"`
+			ReplicaPricing         *[]DatabaseReplicaPricing         `json:"replica_pricing,omitempty"`
+			StoragePricing         *[]DatabaseStoragePricing         `json:"storage_pricing,omitempty"`
+			Success                *bool                             `json:"success,omitempty"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -43997,6 +45281,152 @@ func ParseCreateDatabaseBackupResponse(rsp *http.Response) (*CreateDatabaseBacku
 	return response, nil
 }
 
+// ParseListDatabaseBackupExportsResponse parses an HTTP response from a ListDatabaseBackupExportsWithResponse call
+func ParseListDatabaseBackupExportsResponse(rsp *http.Response) (*ListDatabaseBackupExportsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListDatabaseBackupExportsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Exports *[]DatabaseBackupExport `json:"exports,omitempty"`
+			Success *bool                   `json:"success,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateDatabaseBackupExportResponse parses an HTTP response from a CreateDatabaseBackupExportWithResponse call
+func ParseCreateDatabaseBackupExportResponse(rsp *http.Response) (*CreateDatabaseBackupExportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateDatabaseBackupExportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			// DownloadExpiresAt RFC 3339 expiry time of `download_url`
+			DownloadExpiresAt *string `json:"download_expires_at,omitempty"`
+
+			// DownloadURL Present immediately for Valkey `.rdb` exports (15-minute signed HTTPS URL)
+			DownloadURL *string               `json:"download_url,omitempty"`
+			Export      *DatabaseBackupExport `json:"export,omitempty"`
+			Success     *bool                 `json:"success,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetDatabaseBackupExportDownloadResponse parses an HTTP response from a GetDatabaseBackupExportDownloadWithResponse call
+func ParseGetDatabaseBackupExportDownloadResponse(rsp *http.Response) (*GetDatabaseBackupExportDownloadResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDatabaseBackupExportDownloadResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// DownloadExpiresAt RFC 3339 expiry time of `download_url`
+			DownloadExpiresAt *string `json:"download_expires_at,omitempty"`
+
+			// DownloadURL 15-minute signed HTTPS URL with `Content-Disposition: attachment`
+			DownloadURL *string               `json:"download_url,omitempty"`
+			Export      *DatabaseBackupExport `json:"export,omitempty"`
+			Success     *bool                 `json:"success,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseBrowseDatabaseResponse parses an HTTP response from a BrowseDatabaseWithResponse call
 func ParseBrowseDatabaseResponse(rsp *http.Response) (*BrowseDatabaseResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -44036,6 +45466,56 @@ func ParseBrowseDatabaseResponse(rsp *http.Response) (*BrowseDatabaseResponse, e
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCloneDatabaseResponse parses an HTTP response from a CloneDatabaseWithResponse call
+func ParseCloneDatabaseResponse(rsp *http.Response) (*CloneDatabaseResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CloneDatabaseResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			// Database A managed database instance. The private endpoint `{database_id}.db.raffusercloud.com` lives inside the attached VPC; public access is optional. TLS is always required.
+			Database *Database `json:"database,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest BadRequest
@@ -44708,6 +46188,9 @@ func ParseGetDatabaseMetricsResponse(rsp *http.Response) (*GetDatabaseMetricsRes
 
 			// StorageDataBytes Part of `storage_used_bytes` taken by data. `-1` when not measured
 			StorageDataBytes *int `json:"storage_data_bytes,omitempty"`
+
+			// StorageFullAt When storage reaches 95% of the plan at the speed of the last 24 hours (RFC 3339). Given from 80% of the plan until the database is read-only. Empty when storage is not growing or the day is more than 30 days away
+			StorageFullAt *string `json:"storage_full_at,omitempty"`
 
 			// StorageLogBytes Part of `storage_used_bytes` taken by the write-ahead or binary log. `-1` when not measured
 			StorageLogBytes *int `json:"storage_log_bytes,omitempty"`
@@ -48797,6 +50280,119 @@ func ParseUpdateMemberResponse(rsp *http.Response) (*UpdateMemberResponse, error
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListNotificationEmailRoutesResponse parses an HTTP response from a ListNotificationEmailRoutesWithResponse call
+func ParseListNotificationEmailRoutesResponse(rsp *http.Response) (*ListNotificationEmailRoutesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListNotificationEmailRoutesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest NotificationEmailRoutes
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseResetNotificationEmailRoutesResponse parses an HTTP response from a ResetNotificationEmailRoutesWithResponse call
+func ParseResetNotificationEmailRoutesResponse(rsp *http.Response) (*ResetNotificationEmailRoutesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ResetNotificationEmailRoutesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest NotificationEmailRoutes
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetNotificationEmailRoutesResponse parses an HTTP response from a SetNotificationEmailRoutesWithResponse call
+func ParseSetNotificationEmailRoutesResponse(rsp *http.Response) (*SetNotificationEmailRoutesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetNotificationEmailRoutesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest NotificationEmailRoutes
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	}
 

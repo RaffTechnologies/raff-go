@@ -6,3 +6,7 @@ generate:
 output-options:
   skip-prune: true
   name-normalizer: ToCamelCaseWithInitialisms
+compatibility:
+  # Without this an enum constant gets its type name in front only when another
+  # enum shares its value, so each new enum in the spec renamed published ones.
+  always-prefix-enum-values: true

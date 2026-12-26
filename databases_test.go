@@ -466,3 +466,145 @@ func TestDatabaseWaitForUpdateGone(t *testing.T) {
 		}
 	}
 }
+
+const databasePath = "/api/v1/databases/" + upgradeDBID
+
+// Clone posts the request and decodes the copy; a permanent database has an
+// empty expires_at, which must decode too.
+func TestDatabaseClone(t *testing.T) {
+	srv, calls := createdServer(t, `{"success":true,"database":{"database_id":"b2c3d4e5","parent_database_id":"`+upgradeDBID+`","status":"creating","expires_at":"2026-12-27T10:00:00Z"}}`)
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+	d, _, err := client.Databases.Clone(context.Background(), upgradeDBID, &CloneDatabaseRequest{Name: String("orders-test"), TTLHours: Int(24)})
+	if err != nil {
+		t.Fatalf("clone: %v", err)
+	}
+	if StringValue(d.DatabaseID) != "b2c3d4e5" || StringValue(d.ParentDatabaseID) != upgradeDBID || StringValue(d.ExpiresAt) != "2026-12-27T10:00:00Z" {
+		t.Errorf("clone: %+v", d)
+	}
+	if _, _, err := client.Databases.Clone(context.Background(), upgradeDBID, nil); err != nil {
+		t.Fatalf("clone with defaults: %v", err)
+	}
+	want := []string{"POST " + databasePath + `/clone {"name":"orders-test","ttl_hours":24}`, "POST " + databasePath + "/clone {}"}
+	for i, w := range want {
+		if (*calls)[i] != w {
+			t.Errorf("call %d: %q, want %q", i, (*calls)[i], w)
+		}
+	}
+	var permanent Database
+	if err := json.Unmarshal([]byte(`{"database_id":"a1b2c3d4","parent_database_id":"","expires_at":""}`), &permanent); err != nil {
+		t.Errorf("decode a permanent database: %v", err)
+	}
+}
+
+// Rename sends only the name; SetExpiry sends the time, or clear_expiry when
+// the clone is to stay.
+func TestDatabaseRenameAndSetExpiry(t *testing.T) {
+	srv, calls := maintenanceServer(t, upgradeDB("running", "18", "null"))
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+	at := time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC)
+	if _, _, err := client.Databases.Rename(context.Background(), upgradeDBID, "orders-v2"); err != nil {
+		t.Fatalf("rename: %v", err)
+	}
+	if _, _, err := client.Databases.SetExpiry(context.Background(), upgradeDBID, &at); err != nil {
+		t.Fatalf("set expiry: %v", err)
+	}
+	if _, _, err := client.Databases.SetExpiry(context.Background(), upgradeDBID, nil); err != nil {
+		t.Fatalf("clear expiry: %v", err)
+	}
+	want := []string{
+		"PATCH " + databasePath + ` {"name":"orders-v2"}`,
+		"PATCH " + databasePath + ` {"expires_at":"2026-12-28T10:00:00Z"}`,
+		"PATCH " + databasePath + ` {"clear_expiry":true}`,
+	}
+	for i, w := range want {
+		if (*calls)[i] != w {
+			t.Errorf("call %d: %q, want %q", i, (*calls)[i], w)
+		}
+	}
+}
+
+const (
+	exportID   = "3d5c8a10-6a53-4a35-9a5f-0f6f6f1d2c11"
+	backupID   = "9e1f5a7e-5f39-4f0e-9d43-0b8f4a6f7c21"
+	exportBody = `{"id":"` + exportID + `","database_id":"5b0d7b8a-7c3e-4f53-9a55-3a8f0d2f6b11","backup_id":"","engine":"postgres","format":"pg_dump","status":"running","filename":"orders.dump","size_bytes":0,"error":"","created_at":"2026-12-26T10:00:00Z","completed_at":"","expires_at":"2026-12-27T10:00:00Z"}`
+)
+
+// CreateBackupExport sends the backup only when one is given and has no
+// address while the export runs.
+func TestDatabaseCreateBackupExport(t *testing.T) {
+	srv, calls := createdServer(t, `{"success":true,"export":`+exportBody+`}`)
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+	got, _, err := client.Databases.CreateBackupExport(context.Background(), upgradeDBID, "")
+	if err != nil {
+		t.Fatalf("create export: %v", err)
+	}
+	if got.Export.Status == nil || *got.Export.Status != DatabaseBackupExportRunning || got.URL != "" || got.ExpiresAt != "" {
+		t.Errorf("export: %+v", got)
+	}
+	if _, _, err := client.Databases.CreateBackupExport(context.Background(), upgradeDBID, backupID); err != nil {
+		t.Fatalf("create export of a backup: %v", err)
+	}
+	want := []string{"POST " + databasePath + "/backups/exports {}", "POST " + databasePath + `/backups/exports {"backup_id":"` + backupID + `"}`}
+	for i, w := range want {
+		if (*calls)[i] != w {
+			t.Errorf("call %d: %q, want %q", i, (*calls)[i], w)
+		}
+	}
+	if _, _, err := client.Databases.CreateBackupExport(context.Background(), upgradeDBID, "newest"); err == nil || len(*calls) != 2 {
+		t.Errorf("a backup ID that is no UUID was sent: %v", err)
+	}
+}
+
+func TestDatabaseBackupExports(t *testing.T) {
+	srv, calls := maintenanceServer(t, `{"success":true,"exports":[`+exportBody+`]}`,
+		`{"success":true,"export":`+exportBody+`,"download_url":"https://files.example.com/orders.dump","download_expires_at":"2026-12-26T10:15:00Z"}`, "412")
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+	list, _, err := client.Databases.ListBackupExports(context.Background(), upgradeDBID)
+	if err != nil || len(list) != 1 || StringValue(list[0].Filename) != "orders.dump" {
+		t.Fatalf("list exports: %v %+v", err, list)
+	}
+	got, _, err := client.Databases.BackupExportDownload(context.Background(), upgradeDBID, exportID)
+	if err != nil || got.URL != "https://files.example.com/orders.dump" || got.ExpiresAt != "2026-12-26T10:15:00Z" {
+		t.Fatalf("download: %v %+v", err, got)
+	}
+	want := []string{"GET " + databasePath + "/backups/exports ", "GET " + databasePath + "/backups/exports/" + exportID + "/download "}
+	for i, w := range want {
+		if (*calls)[i] != w {
+			t.Errorf("call %d: %q, want %q", i, (*calls)[i], w)
+		}
+	}
+	var apiErr *ErrorResponse
+	if _, _, err := client.Databases.BackupExportDownload(context.Background(), upgradeDBID, exportID); !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusPreconditionFailed {
+		t.Errorf("refusal: %v", err)
+	}
+}
+
+func TestDatabaseExtensionCatalog(t *testing.T) {
+	srv, calls := maintenanceServer(t, `{"success":true,"engine":"postgres","majors":["19","18"],"extensions":[{"name":"vector","curated":true,"versions_by_major":{"18":"0.8.1"}}]}`)
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+	got, _, err := client.Databases.ListExtensionCatalog(context.Background())
+	if err != nil {
+		t.Fatalf("extension catalog: %v", err)
+	}
+	if (*calls)[0] != "GET /api/v1/databases/extensions " {
+		t.Errorf("request %q", (*calls)[0])
+	}
+	if len(got.Majors) != 2 || len(got.Extensions) != 1 || (*got.Extensions[0].VersionsByMajor)["18"] != "0.8.1" {
+		t.Errorf("catalog: %+v", got)
+	}
+}
+
+// createdServer answers every request with 201 and body, and records the requests.
+func createdServer(t *testing.T, body string) (*httptest.Server, *[]string) {
+	t.Helper()
+	var calls []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		calls = append(calls, r.Method+" "+r.URL.Path+" "+strings.TrimSpace(string(b)))
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &calls
+}
