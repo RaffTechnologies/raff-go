@@ -5429,6 +5429,9 @@ type CreateLoadBalancerRequest struct {
 	// NewVpc A VPC that is created with the load balancer, in the region where most of its servers are, among the regions that have load balancers. The VPC is yours like any other and stays when you delete the load balancer. Only when the load balancer never ran, deleting it also removes the VPC, unless a server is in it by then.
 	NewVpc *LoadBalancerNewVPC `json:"new_vpc,omitempty"`
 
+	// Region Where the load balancer runs. Left out, it goes where most of its servers are. It cannot be changed later.
+	Region *string `json:"region,omitempty"`
+
 	// Size Left out, it is `small`. It can be changed later.
 	Size *LoadBalancerSize `json:"size,omitempty"`
 
