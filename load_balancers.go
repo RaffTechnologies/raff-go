@@ -13,8 +13,15 @@ import (
 // LoadBalancer shares visitors between the servers of a VPC.
 type LoadBalancer = spec.LoadBalancer
 
-// LoadBalancerListener sends one port of the load balancer to one port of every server.
+// LoadBalancerListener sends one port of the load balancer to one port of the servers. Its Protocol is
+// spec.LoadBalancerListenerProtocolTCP when it is nil, or HTTP or HTTPS. HTTPS needs Domains on the load balancer.
 type LoadBalancerListener = spec.LoadBalancerListener
+
+// LoadBalancerRule sends a domain, a path or both to another port or to other servers.
+type LoadBalancerRule = spec.LoadBalancerRule
+
+// LoadBalancerDomainState is how far the certificate of a domain is: "waiting", "issuing", "active" or "failed".
+type LoadBalancerDomainState = spec.LoadBalancerDomainState
 
 // LoadBalancerHealthCheck is how a listener sees that a server works.
 type LoadBalancerHealthCheck = spec.LoadBalancerHealthCheck
@@ -48,13 +55,15 @@ type LoadBalancerService interface {
 	Get(ctx context.Context, loadBalancerID string) (*LoadBalancer, *Response, error)
 	// Create answers at once with status "creating"; ask Get until it is "active" or "failed".
 	Create(ctx context.Context, req *CreateLoadBalancerRequest) (*LoadBalancer, *Response, error)
-	// Update keeps the fields that are nil. Targets replaces all of them, StandbyRegion too. A bigger Size or a
-	// backup gateway (HaEnabled) is paid first when BillingType is subscription; the error is a 402 when it cannot be.
+	// Update keeps the fields that are nil. Listeners and Domains replace the whole list, and Targets replaces all of
+	// them, StandbyRegion too. An HTTPS port is refused while port 80 is TCP. A bigger Size or a backup gateway
+	// (HaEnabled) is paid first when BillingType is subscription; the error is a 402 when it cannot be.
 	Update(ctx context.Context, loadBalancerID string, req *UpdateLoadBalancerRequest) (*LoadBalancer, *Response, error)
 	// Delete answers at once; Get answers 404 when it is gone.
 	Delete(ctx context.Context, loadBalancerID string) (*Response, error)
 	// WaitForActive waits until the newest settings run, after a create or a change. It fails when the load
-	// balancer could not be created, is deleted, or ctx ends.
+	// balancer could not be created, is deleted, or ctx ends. It does not wait for certificates: they need the
+	// domains' DNS records first, see DomainStates.
 	WaitForActive(ctx context.Context, loadBalancerID string) (*LoadBalancer, error)
 	// WaitForDeleted waits until the load balancer is gone.
 	WaitForDeleted(ctx context.Context, loadBalancerID string) error

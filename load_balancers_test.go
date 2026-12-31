@@ -69,6 +69,37 @@ func TestLoadBalancersCreateWithNewVPC(t *testing.T) {
 	}
 }
 
+func TestLoadBalancersHTTPS(t *testing.T) {
+	answer := strings.NewReplacer(
+		`"listeners":[{"port":80,"target_port":80,`, `"domains":["example.com"],"domain_states":[{"domain":"example.com","status":"waiting","detail":"Point this domain to 203.0.113.24 with an A record.","expires_at":null}],`+
+			`"listeners":[{"port":443,"protocol":"https","sticky":true,"rules":[{"domain":"","path":"/api","target_port":8080,"server_ids":[]}],"target_port":80,`,
+		`"port":80,"state":"unknown"`, `"port":443,"target_port":8080,"rule":1,"state":"unknown"`).Replace(testLBJSON)
+	srv, got := tagServer(t, http.StatusAccepted, answer)
+	https := spec.LoadBalancerListenerProtocolHTTPS
+	lb, _, err := NewFromToken("test", SetBaseURL(srv.URL)).LoadBalancers.Create(context.Background(), &CreateLoadBalancerRequest{
+		Name: "shop-lb", Domains: &[]string{"example.com"},
+		Listeners: []LoadBalancerListener{{Port: 443, Protocol: &https, Sticky: Bool(true), Rules: &[]LoadBalancerRule{{Path: String("/api"), TargetPort: Int(8080)}}}},
+	})
+	want := `{"domains":["example.com"],"listeners":[{"port":443,"protocol":"https","rules":[{"path":"/api","target_port":8080}],"sticky":true}],"name":"shop-lb"}`
+	if err != nil || strings.TrimSpace(got.body) != want {
+		t.Fatalf("%v, body: %s", err, got.body)
+	}
+	states := *lb.DomainStates
+	if len(states) != 1 || states[0].Status != "waiting" || states[0].ExpiresAt != nil || !strings.Contains(StringValue(states[0].Detail), "A record") {
+		t.Errorf("domain states: %+v", states)
+	}
+	if l := lb.Listeners[0]; *l.Protocol != https || !*l.Sticky || *(*l.Rules)[0].TargetPort != 8080 || *(*lb.TargetStates)[0].Rule != 1 {
+		t.Errorf("listener: %+v", l)
+	}
+
+	// [] takes every domain away, so it must reach the API.
+	srv, got = tagServer(t, http.StatusOK, testLBJSON)
+	_, _, err = NewFromToken("test", SetBaseURL(srv.URL)).LoadBalancers.Update(context.Background(), testLBID, &UpdateLoadBalancerRequest{Domains: &[]string{}})
+	if err != nil || strings.TrimSpace(got.body) != `{"domains":[]}` {
+		t.Errorf("%v, body: %s", err, got.body)
+	}
+}
+
 // Removing the backup gateway must reach the API: false is not "left out".
 func TestLoadBalancersUpdateSize(t *testing.T) {
 	srv, got := tagServer(t, http.StatusOK, testLBJSON)

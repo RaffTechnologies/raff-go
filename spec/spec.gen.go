@@ -2506,6 +2506,27 @@ func (e LoadBalancerListenerBalance) Valid() bool {
 	}
 }
 
+// Defines values for LoadBalancerListenerProtocol.
+const (
+	LoadBalancerListenerProtocolHTTP  LoadBalancerListenerProtocol = "http"
+	LoadBalancerListenerProtocolHTTPS LoadBalancerListenerProtocol = "https"
+	LoadBalancerListenerProtocolTCP   LoadBalancerListenerProtocol = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the LoadBalancerListenerProtocol enum.
+func (e LoadBalancerListenerProtocol) Valid() bool {
+	switch e {
+	case LoadBalancerListenerProtocolHTTP:
+		return true
+	case LoadBalancerListenerProtocolHTTPS:
+		return true
+	case LoadBalancerListenerProtocolTCP:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LoadBalancerSize.
 const (
 	LoadBalancerSizeLarge  LoadBalancerSize = "large"
@@ -5419,6 +5440,9 @@ type CreateLoadBalancerRequest struct {
 	// ConnectServers Servers outside the VPC join it while they run. Without it they are refused. With `new_vpc` they always join.
 	ConnectServers *bool `json:"connect_servers,omitempty"`
 
+	// Domains Your domains, each with a free certificate. Needed by an `https` port. Name every one by itself, `*.example.com` is not possible.
+	Domains *[]string `json:"domains,omitempty"`
+
 	// HaEnabled Adds a backup gateway of the same size that takes over when the first one stops, for twice the price. Without it, the gateway restarts by itself and visitors wait until it is back.
 	HaEnabled *bool `json:"ha_enabled,omitempty"`
 
@@ -7401,6 +7425,12 @@ type LoadBalancer struct {
 	Connections *int       `json:"connections,omitempty"`
 	CreatedAt   *time.Time `json:"created_at,omitempty"`
 
+	// DomainStates How far the certificate of each domain is.
+	DomainStates *[]LoadBalancerDomainState `json:"domain_states,omitempty"`
+
+	// Domains Domains that get a free certificate for the `https` ports.
+	Domains *[]string `json:"domains,omitempty"`
+
 	// GatewaysOnline How many gateways are up, of 1, or of 2 with `ha_enabled`.
 	GatewaysOnline *int `json:"gateways_online,omitempty"`
 
@@ -7427,7 +7457,7 @@ type LoadBalancer struct {
 	// PublicIP Public IPv4 address. Empty until the load balancer has one.
 	PublicIP string `json:"public_ip"`
 
-	// Region Region, the same as the VPC's.
+	// Region Region the load balancer runs in.
 	Region string `json:"region"`
 
 	// Size How big the gateways are, and so how many connections the load balancer holds open at once.
@@ -7443,7 +7473,7 @@ type LoadBalancer struct {
 	// StatusDetail Why the status is `failed`, or which server could not join the VPC. Empty otherwise.
 	StatusDetail *string `json:"status_detail,omitempty"`
 
-	// TargetStates One entry for each server on each port.
+	// TargetStates One entry for each server on each port, and one more for each rule that sends visitors to it.
 	TargetStates *[]LoadBalancerTargetState `json:"target_states,omitempty"`
 
 	// Targets The servers that get the traffic, picked one by one or by tag, not both.
@@ -7459,6 +7489,22 @@ type LoadBalancer struct {
 
 // LoadBalancerBillingType Billing type for this load balancer, as it was ordered. It can differ from how the account pays today.
 type LoadBalancerBillingType string
+
+// LoadBalancerDomainState defines model for LoadBalancerDomainState.
+type LoadBalancerDomainState struct {
+	// Detail What you have to do, or why it failed.
+	Detail *string `json:"detail,omitempty"`
+	Domain string  `json:"domain"`
+
+	// ExpiresAt When the certificate ends. `null` while there is none.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+
+	// Status - `waiting`: its DNS record does not lead here yet; `detail` says which record to set
+	// - `issuing`: the certificate is being made
+	// - `active`: it has a certificate, which renews itself
+	// - `failed`: the certificate was refused; `detail` says why, and it is tried again by itself
+	Status string `json:"status"`
+}
 
 // LoadBalancerHealthCheck How the load balancer sees that a server works. Left out, it opens a TCP connection to `target_port` every 2 seconds.
 type LoadBalancerHealthCheck struct {
@@ -7481,7 +7527,7 @@ type LoadBalancerHealthCheck struct {
 // LoadBalancerHealthCheckType `tcp` opens a connection. `http` asks for `path` and expects an answer from 200 to 399.
 type LoadBalancerHealthCheckType string
 
-// LoadBalancerListener Sends one port of the load balancer to one port of every server. Traffic is passed on as TCP, so HTTPS stays encrypted up to your server, which holds the certificate.
+// LoadBalancerListener Sends one port of the load balancer to one port of your servers. Its `protocol` decides whether the load balancer passes the traffic on as it is or reads it.
 type LoadBalancerListener struct {
 	// AllowedCidrs IPv4 addresses or networks that may connect to this port. Empty means everyone.
 	AllowedCidrs *[]string `json:"allowed_cidrs,omitempty"`
@@ -7495,15 +7541,31 @@ type LoadBalancerListener struct {
 	// Port Port visitors connect to. 135, 139, 445, 5985 and 5986 are blocked on public addresses and refused.
 	Port int `json:"port"`
 
-	// ProxyProtocol Tells your server the visitor's own address (PROXY protocol v2). Turn it on in the server first, or it refuses every connection.
+	// Protocol - `tcp`: passes everything on as it is. HTTPS stays encrypted up to your server, which holds the certificate.
+	// - `http`: reads each request, so that `sticky` and `rules` work.
+	// - `https`: the same, with a free certificate for each of the load balancer's `domains`. Your servers get plain HTTP over the private network.
+	Protocol *LoadBalancerListenerProtocol `json:"protocol,omitempty"`
+
+	// ProxyProtocol Tells your server the visitor's own address (PROXY protocol v2). Turn it on in the server first, or it refuses every connection. Only for `tcp`. With `http` and `https` the address is in the `X-Forwarded-For` header, and `X-Forwarded-Proto` says `http` or `https`.
 	ProxyProtocol *bool `json:"proxy_protocol,omitempty"`
 
-	// TargetPort Port on your servers. Left out, it is the same as `port`.
+	// Rules Send a domain, a path or both to another port or to other servers. The first rule that fits wins, and everything else goes to `targets`. Only for `http` and `https`.
+	Rules *[]LoadBalancerRule `json:"rules,omitempty"`
+
+	// Sticky A visitor stays on the server that answered first, with a cookie named `RAFFLB`. When that server stops answering, the visitor moves to another one. Only for `http` and `https`.
+	Sticky *bool `json:"sticky,omitempty"`
+
+	// TargetPort Port on your servers. Left out, it is the same as `port`, or 80 for an `https` port.
 	TargetPort *int `json:"target_port,omitempty"`
 }
 
 // LoadBalancerListenerBalance `roundrobin` gives each server its turn. `leastconn` picks the server with the fewest open connections, for connections that stay open long.
 type LoadBalancerListenerBalance string
+
+// LoadBalancerListenerProtocol - `tcp`: passes everything on as it is. HTTPS stays encrypted up to your server, which holds the certificate.
+// - `http`: reads each request, so that `sticky` and `rules` work.
+// - `https`: the same, with a free certificate for each of the load balancer's `domains`. Your servers get plain HTTP over the private network.
+type LoadBalancerListenerProtocol string
 
 // LoadBalancerNewVPC A VPC that is created with the load balancer, in the region where most of its servers are, among the regions that have load balancers. The VPC is yours like any other and stays when you delete the load balancer. Only when the load balancer never ran, deleting it also removes the VPC, unless a server is in it by then.
 type LoadBalancerNewVPC struct {
@@ -7553,6 +7615,21 @@ type LoadBalancerPricing struct {
 	YearlyPrice *float64 `json:"yearly_price,omitempty"`
 }
 
+// LoadBalancerRule Give `domain`, `path` or both.
+type LoadBalancerRule struct {
+	// Domain The domain a visitor asks for. Left out, any. On an `https` port it must be one of the load balancer's `domains`.
+	Domain *string `json:"domain,omitempty"`
+
+	// Path The start of the path. `/api` also means `/api/users`, but not `/apis`. Your server gets the full path. Left out, any.
+	Path *string `json:"path,omitempty"`
+
+	// ServerIds Servers in the VPC that answer these visitors. Left out, it is the load balancer's `targets`.
+	ServerIds *[]openapi_types.UUID `json:"server_ids,omitempty"`
+
+	// TargetPort Port on the servers. Left out, it is the `target_port` of the listener.
+	TargetPort *int `json:"target_port,omitempty"`
+}
+
 // LoadBalancerSize How big the gateways are, and so how many connections the load balancer holds open at once.
 type LoadBalancerSize string
 
@@ -7566,7 +7643,10 @@ type LoadBalancerTargetState struct {
 	Port *int `json:"port,omitempty"`
 
 	// Reason Why a server is `down`, in words. Empty in every other state.
-	Reason   *string             `json:"reason,omitempty"`
+	Reason *string `json:"reason,omitempty"`
+
+	// Rule Which rule of that port sends visitors here, counted from 1. 0 for the load balancer's `targets`.
+	Rule     *int                `json:"rule,omitempty"`
 	ServerID *openapi_types.UUID `json:"server_id,omitempty"`
 
 	// State - `up`: gets traffic
@@ -7574,11 +7654,14 @@ type LoadBalancerTargetState struct {
 	// - `unchecked`: gets traffic, not checked yet
 	// - `unknown`: no report yet
 	State *string `json:"state,omitempty"`
+
+	// TargetPort Port on the server.
+	TargetPort *int `json:"target_port,omitempty"`
 }
 
 // LoadBalancerTargets The servers that get the traffic, picked one by one or by tag, not both.
 type LoadBalancerTargets struct {
-	// ServerIds Servers in the load balancer's VPC.
+	// ServerIds Servers in the load balancer's VPC. The servers of `rules` count towards the 100.
 	ServerIds *[]openapi_types.UUID `json:"server_ids,omitempty"`
 
 	// StandbyRegion Servers of this region get visitors only while no server of another region answers, and then all of them in turn. Left out, every server gets its turn.
@@ -8460,6 +8543,9 @@ type UpdateK8SNodePoolRequest struct {
 type UpdateLoadBalancerRequest struct {
 	// ConnectServers Servers in `targets` that are outside the VPC join it while they run. Without it they are refused.
 	ConnectServers *bool `json:"connect_servers,omitempty"`
+
+	// Domains Replaces every domain. Left out, they stay as they are. `[]` removes them all, which needs a load balancer without an `https` port.
+	Domains *[]string `json:"domains,omitempty"`
 
 	// HaEnabled Adds or removes the backup gateway. Left out, it stays as it is.
 	HaEnabled *bool `json:"ha_enabled,omitempty"`
