@@ -45,6 +45,12 @@ type CreateLoadBalancerRequest = spec.CreateLoadBalancerRequest
 // UpdateLoadBalancerRequest is the request body for changing a load balancer. Nil fields stay as they are.
 type UpdateLoadBalancerRequest = spec.UpdateLoadBalancerRequest
 
+// ChangeLoadBalancerIPRequest names the address a load balancer gets: a free reserved one, or the one of a server.
+type ChangeLoadBalancerIPRequest = spec.ChangeLoadBalancerIPRequest
+
+// LoadBalancerAddressChange is a change of the public address that is under way.
+type LoadBalancerAddressChange = spec.LoadBalancerAddressChange
+
 // LoadBalancerListOptions are the query parameters for listing load balancers.
 type LoadBalancerListOptions = spec.ListLoadBalancersParams
 
@@ -59,12 +65,18 @@ type LoadBalancerService interface {
 	// them, StandbyRegion too. An HTTPS port is refused while port 80 is TCP. A bigger Size or a backup gateway
 	// (HaEnabled) is paid first when BillingType is subscription; the error is a 402 when it cannot be.
 	Update(ctx context.Context, loadBalancerID string, req *UpdateLoadBalancerRequest) (*LoadBalancer, *Response, error)
+	// ChangeIP gives a running load balancer another address of the account. It answers at once; AddressChange is set
+	// until it is done, and AddressError says why it was given up.
+	ChangeIP(ctx context.Context, loadBalancerID string, req *ChangeLoadBalancerIPRequest) (*LoadBalancer, *Response, error)
 	// Delete answers at once; Get answers 404 when it is gone.
 	Delete(ctx context.Context, loadBalancerID string) (*Response, error)
 	// WaitForActive waits until the newest settings run, after a create or a change. It fails when the load
 	// balancer could not be created, is deleted, or ctx ends. It does not wait for certificates: they need the
 	// domains' DNS records first, see DomainStates.
 	WaitForActive(ctx context.Context, loadBalancerID string) (*LoadBalancer, error)
+	// WaitForIP waits after ChangeIP until the change of the address is over. It fails when the change was given up, and
+	// the load balancer kept its old address.
+	WaitForIP(ctx context.Context, loadBalancerID string) (*LoadBalancer, error)
 	// WaitForDeleted waits until the load balancer is gone.
 	WaitForDeleted(ctx context.Context, loadBalancerID string) error
 }
@@ -128,6 +140,21 @@ func (s *LoadBalancerServiceOp) Update(ctx context.Context, loadBalancerID strin
 	return resp.JSON200, responseFrom(resp.HTTPResponse, 0), nil
 }
 
+func (s *LoadBalancerServiceOp) ChangeIP(ctx context.Context, loadBalancerID string, req *ChangeLoadBalancerIPRequest) (*LoadBalancer, *Response, error) {
+	id, err := parseUUID(loadBalancerID)
+	if err != nil {
+		return nil, nil, err
+	}
+	resp, err := s.client.spec.ChangeLoadBalancerIPWithResponse(ctx, id, *req)
+	if err != nil {
+		return nil, nil, err
+	}
+	if resp.JSON202 == nil {
+		return nil, responseFrom(resp.HTTPResponse, 0), errorFromResponse(resp.StatusCode(), resp.Body)
+	}
+	return resp.JSON202, responseFrom(resp.HTTPResponse, 0), nil
+}
+
 func (s *LoadBalancerServiceOp) Delete(ctx context.Context, loadBalancerID string) (*Response, error) {
 	id, err := parseUUID(loadBalancerID)
 	if err != nil {
@@ -160,6 +187,22 @@ func (s *LoadBalancerServiceOp) WaitForActive(ctx context.Context, loadBalancerI
 			return false, fmt.Errorf("load balancer %s is being deleted", loadBalancerID)
 		}
 		return false, nil
+	})
+}
+
+func (s *LoadBalancerServiceOp) WaitForIP(ctx context.Context, loadBalancerID string) (*LoadBalancer, error) {
+	return s.wait(ctx, loadBalancerID, func(lb *LoadBalancer, err error) (bool, error) {
+		switch {
+		case err != nil:
+			return false, err
+		case lb.Status == "deleting":
+			return false, fmt.Errorf("load balancer %s is being deleted", loadBalancerID)
+		case lb.AddressChange != nil:
+			return false, nil
+		case StringValue(lb.AddressError) != "":
+			return false, fmt.Errorf("load balancer %s keeps its address: %s", loadBalancerID, StringValue(lb.AddressError))
+		}
+		return true, nil
 	})
 }
 

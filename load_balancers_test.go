@@ -216,3 +216,63 @@ func TestLoadBalancersWait(t *testing.T) {
 		t.Errorf("timeout: %v", err)
 	}
 }
+
+func TestLoadBalancersChangeIP(t *testing.T) {
+	changing := strings.Replace(testLBJSON, `"status":"creating"`, `"status":"updating","public_ip_id":"`+testVPCID+`","public_ip_reserved":true,`+
+		`"address_change":{"ip_id":"`+testVPCID+`","address":"203.0.113.42","old_address":"203.0.113.24","server_id":"`+testVMID+`",`+
+		`"server_name":"web-01","server_gets":"new_address","step":"building","started_at":"2026-12-31T14:00:00Z"}`, 1)
+	srv, got := tagServer(t, http.StatusAccepted, changing)
+	client := NewFromToken("test", SetBaseURL(srv.URL))
+	gets := spec.ChangeLoadBalancerIPRequestServerGets("none")
+	lb, _, err := client.LoadBalancers.ChangeIP(context.Background(), testLBID, &ChangeLoadBalancerIPRequest{IPID: uuid.MustParse(testVPCID), ServerGets: &gets})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.method != "POST" || got.path != "/api/v1/load-balancers/"+testLBID+"/ip" || strings.TrimSpace(got.body) != `{"ip_id":"`+testVPCID+`","server_gets":"none"}` {
+		t.Errorf("request: %+v", got)
+	}
+	if c := lb.AddressChange; c == nil || *c.Step != "building" || StringValue(c.Address) != "203.0.113.42" || StringValue(c.ServerName) != "web-01" || !*lb.PublicIPReserved {
+		t.Errorf("answer: %+v", lb)
+	}
+}
+
+func TestLoadBalancersWaitForIP(t *testing.T) {
+	was := loadBalancerPollInterval
+	loadBalancerPollInterval = time.Millisecond
+	t.Cleanup(func() { loadBalancerPollInterval = was })
+	for _, c := range []struct{ end, want string }{
+		{`"status":"active"`, ""},
+		{`"status":"active","address_error":"It could not reach all of your servers."`, "keeps its address: It could not reach all of your servers."},
+	} {
+		asked := 0
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			asked++
+			now := c.end
+			if asked == 1 { // the status says active already while the old gateway finishes
+				now = `"status":"active","address_change":{"step":"cleaning"}`
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(strings.Replace(testLBJSON, `"status":"creating"`, now, 1)))
+		}))
+		_, err := NewFromToken("test", SetBaseURL(srv.URL)).LoadBalancers.WaitForIP(context.Background(), testLBID)
+		srv.Close()
+		if asked != 2 || (c.want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), c.want)) {
+			t.Errorf("%s: asked %d times, %v", c.end, asked, err)
+		}
+	}
+}
+
+func TestIPsKeep(t *testing.T) {
+	srv, got := tagServer(t, http.StatusCreated, `{"success":true,"data":{"id":"`+testVPCID+`","ip_address":"203.0.113.24","type":"IPv4","status":"in-use","reserved":true,"region":"eu-central"}}`)
+	client := NewFromToken("test", SetBaseURL(srv.URL), SetProjectID(testProjectID))
+	ip, _, err := client.IPs.Keep(context.Background(), testVPCID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.method != "POST" || got.path != "/api/v1/ips/"+testVPCID+"/reserve" || got.project != testProjectID {
+		t.Errorf("request: %+v", got)
+	}
+	if !ip.Reserved || ip.IPAddress != "203.0.113.24" || string(*ip.Region) != "eu-central" {
+		t.Errorf("answer: %+v", ip)
+	}
+}

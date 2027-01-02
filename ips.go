@@ -27,6 +27,10 @@ type IPService interface {
 	List(ctx context.Context, opts *IPListOptions) ([]FloatingIP, *Response, error)
 	Get(ctx context.Context, ipID string) (*FloatingIP, *Response, error)
 	Reserve(ctx context.Context, req *ReserveIPRequest) (*FloatingIP, *Response, error)
+	// Keep reserves the IPv4 address a server or a load balancer has now, so it stays with the account when that is
+	// deleted.
+	Keep(ctx context.Context, ipID string) (*FloatingIP, *Response, error)
+	// Release ends the reservation. An address that is in use stays there and goes away with what has it.
 	Release(ctx context.Context, ipID string) (*Response, error)
 	Change(ctx context.Context, ipID string) (*ChangeIPResponse, *Response, error)
 }
@@ -90,6 +94,25 @@ func (s *IPServiceOp) Reserve(ctx context.Context, req *ReserveIPRequest) (*Floa
 		body = *req
 	}
 	resp, err := s.client.spec.ReserveIPWithResponse(ctx, &spec.ReserveIPParams{XProjectID: projectID}, body)
+	if err != nil {
+		return nil, nil, err
+	}
+	if resp.JSON201 == nil || resp.JSON201.Data == nil {
+		return nil, responseFrom(resp.HTTPResponse, 0), errorFromResponse(resp.StatusCode(), resp.Body)
+	}
+	return resp.JSON201.Data, responseFrom(resp.HTTPResponse, 0), nil
+}
+
+func (s *IPServiceOp) Keep(ctx context.Context, ipID string) (*FloatingIP, *Response, error) {
+	id, err := parseUUID(ipID)
+	if err != nil {
+		return nil, nil, err
+	}
+	projectID, err := s.client.requireProjectID()
+	if err != nil {
+		return nil, nil, err
+	}
+	resp, err := s.client.spec.KeepIPWithResponse(ctx, id, &spec.KeepIPParams{XProjectID: projectID})
 	if err != nil {
 		return nil, nil, err
 	}

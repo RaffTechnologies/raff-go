@@ -694,6 +694,24 @@ func (e CIDRSuggestionSize) Valid() bool {
 	}
 }
 
+// Defines values for ChangeLoadBalancerIPRequestServerGets.
+const (
+	ChangeLoadBalancerIPRequestServerGetsNewAddress ChangeLoadBalancerIPRequestServerGets = "new_address"
+	ChangeLoadBalancerIPRequestServerGetsNone       ChangeLoadBalancerIPRequestServerGets = "none"
+)
+
+// Valid indicates whether the value is a known member of the ChangeLoadBalancerIPRequestServerGets enum.
+func (e ChangeLoadBalancerIPRequestServerGets) Valid() bool {
+	switch e {
+	case ChangeLoadBalancerIPRequestServerGetsNewAddress:
+		return true
+	case ChangeLoadBalancerIPRequestServerGetsNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConvertLambdaRequestMode.
 const (
 	ConvertLambdaRequestModeAdapter ConvertLambdaRequestMode = "adapter"
@@ -1758,12 +1776,15 @@ func (e DeleteVMsBulkRequestVolumeAction) Valid() bool {
 
 // Defines values for FloatingIPRegion.
 const (
-	FloatingIPRegionUsEast FloatingIPRegion = "us-east"
+	FloatingIPRegionEuCentral FloatingIPRegion = "eu-central"
+	FloatingIPRegionUsEast    FloatingIPRegion = "us-east"
 )
 
 // Valid indicates whether the value is a known member of the FloatingIPRegion enum.
 func (e FloatingIPRegion) Valid() bool {
 	switch e {
+	case FloatingIPRegionEuCentral:
+		return true
 	case FloatingIPRegionUsEast:
 		return true
 	default:
@@ -2464,6 +2485,48 @@ func (e LoadBalancerBillingType) Valid() bool {
 	case LoadBalancerBillingTypePayg:
 		return true
 	case LoadBalancerBillingTypeSubscription:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LoadBalancerAddressChangeServerGets.
+const (
+	LoadBalancerAddressChangeServerGetsNewAddress LoadBalancerAddressChangeServerGets = "new_address"
+	LoadBalancerAddressChangeServerGetsNone       LoadBalancerAddressChangeServerGets = "none"
+)
+
+// Valid indicates whether the value is a known member of the LoadBalancerAddressChangeServerGets enum.
+func (e LoadBalancerAddressChangeServerGets) Valid() bool {
+	switch e {
+	case LoadBalancerAddressChangeServerGetsNewAddress:
+		return true
+	case LoadBalancerAddressChangeServerGetsNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LoadBalancerAddressChangeStep.
+const (
+	LoadBalancerAddressChangeStepBuilding LoadBalancerAddressChangeStep = "building"
+	LoadBalancerAddressChangeStepCleaning LoadBalancerAddressChangeStep = "cleaning"
+	LoadBalancerAddressChangeStepMoving   LoadBalancerAddressChangeStep = "moving"
+	LoadBalancerAddressChangeStepServer   LoadBalancerAddressChangeStep = "server"
+)
+
+// Valid indicates whether the value is a known member of the LoadBalancerAddressChangeStep enum.
+func (e LoadBalancerAddressChangeStep) Valid() bool {
+	switch e {
+	case LoadBalancerAddressChangeStepBuilding:
+		return true
+	case LoadBalancerAddressChangeStepCleaning:
+		return true
+	case LoadBalancerAddressChangeStepMoving:
+		return true
+	case LoadBalancerAddressChangeStepServer:
 		return true
 	default:
 		return false
@@ -4979,6 +5042,28 @@ type CIDRSuggestionsResponse struct {
 	SuggestedIps *int `json:"suggested_ips,omitempty"`
 }
 
+// ChangeLoadBalancerIPRequest defines model for ChangeLoadBalancerIPRequest.
+type ChangeLoadBalancerIPRequest struct {
+	// IPID A free reserved IPv4 address, or the IPv4 address of a server, in the project and region of the load balancer.
+	IPID openapi_types.UUID `json:"ip_id"`
+
+	// ServerGets What a server that has the address gets instead. Required for the address of a server, and without effect for a free one.
+	//
+	// - `new_address`: another public IPv4 address, at no charge
+	// - `none`: no public IPv4 address. Its VPC needs an active Platform Router
+	//
+	// A server with a second public IPv4 address keeps that one in both cases.
+	ServerGets *ChangeLoadBalancerIPRequestServerGets `json:"server_gets,omitempty"`
+}
+
+// ChangeLoadBalancerIPRequestServerGets What a server that has the address gets instead. Required for the address of a server, and without effect for a free one.
+//
+// - `new_address`: another public IPv4 address, at no charge
+// - `none`: no public IPv4 address. Its VPC needs an active Platform Router
+//
+// A server with a second public IPv4 address keeps that one in both cases.
+type ChangeLoadBalancerIPRequestServerGets string
+
 // CloneDatabaseRequest defines model for CloneDatabaseRequest.
 type CloneDatabaseRequest struct {
 	// BackupID Optional completed backup ID to clone from
@@ -5445,6 +5530,9 @@ type CreateLoadBalancerRequest struct {
 
 	// HaEnabled Adds a backup gateway of the same size that takes over when the first one stops, for twice the price. Without it, the gateway restarts by itself and visitors wait until it is back.
 	HaEnabled *bool `json:"ha_enabled,omitempty"`
+
+	// IPID A free reserved IPv4 address to start with. Left out, the load balancer gets a new address.
+	IPID *openapi_types.UUID `json:"ip_id,omitempty"`
 
 	// Listeners The ports to open, each one once.
 	Listeners []LoadBalancerListener `json:"listeners"`
@@ -6607,11 +6695,11 @@ type FloatingIP struct {
 	ProjectID *openapi_types.UUID `json:"project_id,omitempty"`
 	Region    *FloatingIPRegion   `json:"region,omitempty"`
 
-	// Reserved Whether the IP is reserved (held for the account regardless of VM attachment). A reserved IP can be either `free` (held but not attached) or `in-use` (held and attached).
+	// Reserved Whether the IP is reserved: it stays in your account when nothing uses it. A reserved IP can be `free` or `in-use`.
 	Reserved bool `json:"reserved"`
 
-	// Status - `free` — IP is in the pool, not currently attached to any VM.
-	// - `in-use` — currently attached to a VM.
+	// Status - `free`: not attached to anything.
+	// - `in-use`: a server or a load balancer has it.
 	Status FloatingIPStatus `json:"status"`
 
 	// Type IP family.
@@ -6622,8 +6710,8 @@ type FloatingIP struct {
 // FloatingIPRegion defines model for FloatingIP.Region.
 type FloatingIPRegion string
 
-// FloatingIPStatus - `free` — IP is in the pool, not currently attached to any VM.
-// - `in-use` — currently attached to a VM.
+// FloatingIPStatus - `free`: not attached to anything.
+// - `in-use`: a server or a load balancer has it.
 type FloatingIPStatus string
 
 // FloatingIPType IP family.
@@ -7415,6 +7503,12 @@ type LoadBalancer struct {
 	// AccountID Account this load balancer belongs to.
 	AccountID *openapi_types.UUID `json:"account_id,omitempty"`
 
+	// AddressChange A change of the public address that is under way.
+	AddressChange *LoadBalancerAddressChange `json:"address_change,omitempty"`
+
+	// AddressError Why the last change of the address was given up. The load balancer kept its old address. Shown for 24 hours. While `address_change` is set, it says what the change waits for, such as a free address for the server.
+	AddressError *string `json:"address_error,omitempty"`
+
 	// BillingType Billing type for this load balancer, as it was ordered. It can differ from how the account pays today.
 	BillingType LoadBalancerBillingType `json:"billing_type"`
 
@@ -7457,6 +7551,12 @@ type LoadBalancer struct {
 	// PublicIP Public IPv4 address. Empty until the load balancer has one.
 	PublicIP string `json:"public_ip"`
 
+	// PublicIPID ID of the public address, for `POST /api/v1/ips/{id}/reserve`.
+	PublicIPID *openapi_types.UUID `json:"public_ip_id,omitempty"`
+
+	// PublicIPReserved Whether you keep the address when the load balancer is deleted.
+	PublicIPReserved *bool `json:"public_ip_reserved,omitempty"`
+
 	// Region Region the load balancer runs in.
 	Region string `json:"region"`
 
@@ -7489,6 +7589,36 @@ type LoadBalancer struct {
 
 // LoadBalancerBillingType Billing type for this load balancer, as it was ordered. It can differ from how the account pays today.
 type LoadBalancerBillingType string
+
+// LoadBalancerAddressChange A change of the public address that is under way.
+type LoadBalancerAddressChange struct {
+	Address *string `json:"address,omitempty"`
+
+	// IPID The address the load balancer gets.
+	IPID       *openapi_types.UUID                  `json:"ip_id,omitempty"`
+	OldAddress *string                              `json:"old_address,omitempty"`
+	ServerGets *LoadBalancerAddressChangeServerGets `json:"server_gets,omitempty"`
+
+	// ServerID The server that had the address. Left out for a free one.
+	ServerID   *openapi_types.UUID `json:"server_id,omitempty"`
+	ServerName *string             `json:"server_name,omitempty"`
+	StartedAt  *time.Time          `json:"started_at,omitempty"`
+
+	// Step - `building`: a gateway for the new address starts. Visitors do not notice
+	// - `moving`: the address moves to the load balancer. Visitors of that address wait
+	// - `server`: the server gets its new address
+	// - `cleaning`: the old gateway finishes its last connections, for 10 minutes at most
+	Step *LoadBalancerAddressChangeStep `json:"step,omitempty"`
+}
+
+// LoadBalancerAddressChangeServerGets defines model for LoadBalancerAddressChange.ServerGets.
+type LoadBalancerAddressChangeServerGets string
+
+// LoadBalancerAddressChangeStep - `building`: a gateway for the new address starts. Visitors do not notice
+// - `moving`: the address moves to the load balancer. Visitors of that address wait
+// - `server`: the server gets its new address
+// - `cleaning`: the old gateway finishes its last connections, for 10 minutes at most
+type LoadBalancerAddressChangeStep string
 
 // LoadBalancerDomainState defines model for LoadBalancerDomainState.
 type LoadBalancerDomainState struct {
@@ -9614,6 +9744,12 @@ type ReleaseIPParams struct {
 	XProjectID ProjectIDHeader `json:"X-Project-ID"`
 }
 
+// KeepIPParams defines parameters for KeepIP.
+type KeepIPParams struct {
+	// XProjectID Project ID. Required for all mutating operations (create, delete, power actions, resize).
+	XProjectID ProjectIDHeader `json:"X-Project-ID"`
+}
+
 // ListK8SClustersParams defines parameters for ListK8SClusters.
 type ListK8SClustersParams struct {
 	// Limit Page size (max 200)
@@ -10542,6 +10678,9 @@ type CreateLoadBalancerJSONRequestBody = CreateLoadBalancerRequest
 // UpdateLoadBalancerJSONRequestBody defines body for UpdateLoadBalancer for application/json ContentType.
 type UpdateLoadBalancerJSONRequestBody = UpdateLoadBalancerRequest
 
+// ChangeLoadBalancerIPJSONRequestBody defines body for ChangeLoadBalancerIP for application/json ContentType.
+type ChangeLoadBalancerIPJSONRequestBody = ChangeLoadBalancerIPRequest
+
 // AddMemberJSONRequestBody defines body for AddMember for application/json ContentType.
 type AddMemberJSONRequestBody = AddMemberRequest
 
@@ -11271,6 +11410,9 @@ type ClientInterface interface {
 	// ReleaseIP request
 	ReleaseIP(ctx context.Context, id IPIDPath, params *ReleaseIPParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// KeepIP request
+	KeepIP(ctx context.Context, id IPIDPath, params *KeepIPParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListK8SClusters request
 	ListK8SClusters(ctx context.Context, params *ListK8SClustersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -11397,6 +11539,11 @@ type ClientInterface interface {
 	UpdateLoadBalancerWithBody(ctx context.Context, id LoadBalancerIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	UpdateLoadBalancer(ctx context.Context, id LoadBalancerIDPath, body UpdateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ChangeLoadBalancerIPWithBody request with any body
+	ChangeLoadBalancerIPWithBody(ctx context.Context, id LoadBalancerIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ChangeLoadBalancerIP(ctx context.Context, id LoadBalancerIDPath, body ChangeLoadBalancerIPJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListMembers request
 	ListMembers(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -14111,6 +14258,18 @@ func (c *Client) ReleaseIP(ctx context.Context, id IPIDPath, params *ReleaseIPPa
 	return c.Client.Do(req)
 }
 
+func (c *Client) KeepIP(ctx context.Context, id IPIDPath, params *KeepIPParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKeepIPRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListK8SClusters(ctx context.Context, params *ListK8SClustersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListK8SClustersRequest(c.Server, params)
 	if err != nil {
@@ -14653,6 +14812,30 @@ func (c *Client) UpdateLoadBalancerWithBody(ctx context.Context, id LoadBalancer
 
 func (c *Client) UpdateLoadBalancer(ctx context.Context, id LoadBalancerIDPath, body UpdateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateLoadBalancerRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ChangeLoadBalancerIPWithBody(ctx context.Context, id LoadBalancerIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewChangeLoadBalancerIPRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ChangeLoadBalancerIP(ctx context.Context, id LoadBalancerIDPath, body ChangeLoadBalancerIPJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewChangeLoadBalancerIPRequest(c.Server, id, body)
 	if err != nil {
 		return nil, err
 	}
@@ -23152,6 +23335,53 @@ func NewReleaseIPRequest(server string, id IPIDPath, params *ReleaseIPParams) (*
 	return req, nil
 }
 
+// NewKeepIPRequest generates requests for KeepIP
+func NewKeepIPRequest(server string, id IPIDPath, params *KeepIPParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/ips/%s/reserve", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewListK8SClustersRequest generates requests for ListK8SClusters
 func NewListK8SClustersRequest(server string, params *ListK8SClustersParams) (*http.Request, error) {
 	var err error
@@ -24958,6 +25188,53 @@ func NewUpdateLoadBalancerRequestWithBody(server string, id LoadBalancerIDPath, 
 	}
 
 	req, err := http.NewRequest("PATCH", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewChangeLoadBalancerIPRequest calls the generic ChangeLoadBalancerIP builder with application/json body
+func NewChangeLoadBalancerIPRequest(server string, id LoadBalancerIDPath, body ChangeLoadBalancerIPJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewChangeLoadBalancerIPRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewChangeLoadBalancerIPRequestWithBody generates requests for ChangeLoadBalancerIP with any type of body
+func NewChangeLoadBalancerIPRequestWithBody(server string, id LoadBalancerIDPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/load-balancers/%s/ip", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -31162,6 +31439,9 @@ type ClientWithResponsesInterface interface {
 	// ReleaseIPWithResponse request
 	ReleaseIPWithResponse(ctx context.Context, id IPIDPath, params *ReleaseIPParams, reqEditors ...RequestEditorFn) (*ReleaseIPResponse, error)
 
+	// KeepIPWithResponse request
+	KeepIPWithResponse(ctx context.Context, id IPIDPath, params *KeepIPParams, reqEditors ...RequestEditorFn) (*KeepIPResponse, error)
+
 	// ListK8SClustersWithResponse request
 	ListK8SClustersWithResponse(ctx context.Context, params *ListK8SClustersParams, reqEditors ...RequestEditorFn) (*ListK8SClustersResponse, error)
 
@@ -31288,6 +31568,11 @@ type ClientWithResponsesInterface interface {
 	UpdateLoadBalancerWithBodyWithResponse(ctx context.Context, id LoadBalancerIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateLoadBalancerResponse, error)
 
 	UpdateLoadBalancerWithResponse(ctx context.Context, id LoadBalancerIDPath, body UpdateLoadBalancerJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateLoadBalancerResponse, error)
+
+	// ChangeLoadBalancerIPWithBodyWithResponse request with any body
+	ChangeLoadBalancerIPWithBodyWithResponse(ctx context.Context, id LoadBalancerIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ChangeLoadBalancerIPResponse, error)
+
+	ChangeLoadBalancerIPWithResponse(ctx context.Context, id LoadBalancerIDPath, body ChangeLoadBalancerIPJSONRequestBody, reqEditors ...RequestEditorFn) (*ChangeLoadBalancerIPResponse, error)
 
 	// ListMembersWithResponse request
 	ListMembersWithResponse(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*ListMembersResponse, error)
@@ -35943,6 +36228,38 @@ func (r ReleaseIPResponse) StatusCode() int {
 	return 0
 }
 
+type KeepIPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *struct {
+		// Data A floating public IP address.
+		Data    *FloatingIP `json:"data,omitempty"`
+		Success *bool       `json:"success,omitempty"`
+	}
+	JSON400 *BadRequest
+	JSON401 *Unauthorized
+	JSON402 *InsufficientBalance
+	JSON403 *BillingValidationFailed
+	JSON404 *NotFound
+	JSON409 *Conflict
+}
+
+// Status returns HTTPResponse.Status
+func (r KeepIPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KeepIPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ListK8SClustersResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -36900,6 +37217,33 @@ func (r UpdateLoadBalancerResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r UpdateLoadBalancerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ChangeLoadBalancerIPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *LoadBalancer
+	JSON400      *BadRequest
+	JSON401      *Unauthorized
+	JSON403      *Error
+	JSON404      *NotFound
+	JSON409      *Conflict
+}
+
+// Status returns HTTPResponse.Status
+func (r ChangeLoadBalancerIPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ChangeLoadBalancerIPResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -41574,6 +41918,15 @@ func (c *ClientWithResponses) ReleaseIPWithResponse(ctx context.Context, id IPID
 	return ParseReleaseIPResponse(rsp)
 }
 
+// KeepIPWithResponse request returning *KeepIPResponse
+func (c *ClientWithResponses) KeepIPWithResponse(ctx context.Context, id IPIDPath, params *KeepIPParams, reqEditors ...RequestEditorFn) (*KeepIPResponse, error) {
+	rsp, err := c.KeepIP(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKeepIPResponse(rsp)
+}
+
 // ListK8SClustersWithResponse request returning *ListK8SClustersResponse
 func (c *ClientWithResponses) ListK8SClustersWithResponse(ctx context.Context, params *ListK8SClustersParams, reqEditors ...RequestEditorFn) (*ListK8SClustersResponse, error) {
 	rsp, err := c.ListK8SClusters(ctx, params, reqEditors...)
@@ -41975,6 +42328,23 @@ func (c *ClientWithResponses) UpdateLoadBalancerWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseUpdateLoadBalancerResponse(rsp)
+}
+
+// ChangeLoadBalancerIPWithBodyWithResponse request with arbitrary body returning *ChangeLoadBalancerIPResponse
+func (c *ClientWithResponses) ChangeLoadBalancerIPWithBodyWithResponse(ctx context.Context, id LoadBalancerIDPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ChangeLoadBalancerIPResponse, error) {
+	rsp, err := c.ChangeLoadBalancerIPWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseChangeLoadBalancerIPResponse(rsp)
+}
+
+func (c *ClientWithResponses) ChangeLoadBalancerIPWithResponse(ctx context.Context, id LoadBalancerIDPath, body ChangeLoadBalancerIPJSONRequestBody, reqEditors ...RequestEditorFn) (*ChangeLoadBalancerIPResponse, error) {
+	rsp, err := c.ChangeLoadBalancerIP(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseChangeLoadBalancerIPResponse(rsp)
 }
 
 // ListMembersWithResponse request returning *ListMembersResponse
@@ -49927,6 +50297,78 @@ func ParseReleaseIPResponse(rsp *http.Response) (*ReleaseIPResponse, error) {
 	return response, nil
 }
 
+// ParseKeepIPResponse parses an HTTP response from a KeepIPWithResponse call
+func ParseKeepIPResponse(rsp *http.Response) (*KeepIPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KeepIPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest struct {
+			// Data A floating public IP address.
+			Data    *FloatingIP `json:"data,omitempty"`
+			Success *bool       `json:"success,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
+		var dest InsufficientBalance
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest BillingValidationFailed
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListK8SClustersResponse parses an HTTP response from a ListK8SClustersWithResponse call
 func ParseListK8SClustersResponse(rsp *http.Response) (*ListK8SClustersResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -51405,6 +51847,67 @@ func ParseUpdateLoadBalancerResponse(rsp *http.Response) (*UpdateLoadBalancerRes
 			return nil, err
 		}
 		response.JSON412 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseChangeLoadBalancerIPResponse parses an HTTP response from a ChangeLoadBalancerIPWithResponse call
+func ParseChangeLoadBalancerIPResponse(rsp *http.Response) (*ChangeLoadBalancerIPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ChangeLoadBalancerIPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest LoadBalancer
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 
